@@ -22,6 +22,7 @@ export interface Stop {
   end: Date;
   /** Chosen way to get here; null picks by distance. */
   travelMode: TravelMode | null;
+  travelCost: number | null;
   place: PlanPlace;
 }
 
@@ -48,6 +49,8 @@ export interface ItineraryDay {
   color: string;
   stops: Stop[];
   legs: Leg[];
+  /** Estimated cost per person in VND. A place visited again later is not counted twice. */
+  estimatedCost: number;
 }
 
 const DAY_COLORS = [
@@ -137,10 +140,12 @@ export function buildDays(
       start,
       end: new Date(activity.endTime),
       travelMode: activity.travelMode ?? null,
+      travelCost: activity.travelCost ?? null,
       place,
     });
   }
 
+  const counted = new Set<string>();
   return [...byDay.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, { date, stops }], index) => {
@@ -152,6 +157,11 @@ export function buildDays(
         color: DAY_COLORS[index % DAY_COLORS.length],
         stops,
         legs: buildLegs(stops),
+        estimatedCost: stops.reduce((sum, { place, travelCost }) => {
+          const placeCost = counted.has(place.id) ? 0 : (place.estimatedCost ?? 0);
+          counted.add(place.id);
+          return sum + placeCost + (travelCost ?? 0);
+        }, 0),
       };
     });
 }
@@ -223,4 +233,28 @@ export function parseCoordinates(text: string): LatLng | null {
     if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { lat, lng };
   }
   return null;
+}
+
+/**
+ * Where to look up each day's weather, by day key: the stop where most time is spent, or the last
+ * known spot before a day with no stop on the map.
+ */
+export function weatherSpots(days: ItineraryDay[]): Record<string, LatLng> {
+  const spots: Record<string, LatLng> = {};
+  let last: LatLng | null = null;
+  for (const day of days) {
+    const located = day.stops.filter((s) => s.place.location);
+    const longest = located.reduce<Stop | null>(
+      (best, s) =>
+        !best || s.end.getTime() - s.start.getTime() > best.end.getTime() - best.start.getTime()
+          ? s
+          : best,
+      null,
+    );
+    const spot: LatLng | null = longest?.place.location ? toLatLng(longest.place.location) : last;
+    if (spot) spots[day.key] = spot;
+    const end = located.at(-1)?.place.location;
+    if (end) last = toLatLng(end);
+  }
+  return spots;
 }

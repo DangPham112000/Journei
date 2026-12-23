@@ -18,6 +18,10 @@ query GetPlan($id: ID!) {
     startDate
     endDate
     calendarSync
+    otherCosts {
+      name
+      amount
+    }
     destinations {
       id
       name
@@ -81,6 +85,7 @@ query GetPlacesForPlan($planId: ID!) {
     reviewLinks
     notes
     visitStatus
+    estimatedCost
     location {
       ...PlaceLocationFields
     }
@@ -143,6 +148,7 @@ query GetScheduledActivitiesForPlan($planId: ID!) {
     startTime
     endTime
     travelMode
+    travelCost
     calendarEvent {
       id
       url
@@ -217,6 +223,30 @@ mutation UpdateScheduledActivity($id: ID!, $placeId: ID, $startTime: String, $en
     place {
       id
       name
+    }
+  }
+}
+
+mutation SetEstimatedCost($id: ID!, $estimatedCost: Float) {
+  updatePlace(id: $id, estimatedCost: $estimatedCost) {
+    id
+    estimatedCost
+  }
+}
+
+mutation SetTravelCost($id: ID!, $travelCost: Float) {
+  updateScheduledActivity(id: $id, travelCost: $travelCost) {
+    id
+    travelCost
+  }
+}
+
+mutation SetOtherCosts($id: ID!, $otherCosts: [EstimatedCostInput!]!) {
+  updatePlan(id: $id, otherCosts: $otherCosts) {
+    id
+    otherCosts {
+      name
+      amount
     }
   }
 }

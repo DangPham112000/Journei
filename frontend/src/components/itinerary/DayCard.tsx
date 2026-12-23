@@ -25,7 +25,15 @@ import {
   type Stop,
 } from '@/lib/itinerary';
 import type { LegRoutes } from '@/lib/useLegRoutes';
-import type { TravelMode } from '../../__generated__/graphql';
+import { formatVnd } from '@/lib/money';
+import type { DayWeather } from '@/lib/useDayWeather';
+import {
+  useSetEstimatedCostMutation,
+  useSetTravelCostMutation,
+  type TravelMode,
+} from '../../__generated__/graphql';
+import { InlineCost } from './InlineCost';
+import { WeatherLine } from './WeatherLine';
 
 const LEG_ICONS = {
   WALKING: Footprints,
@@ -44,11 +52,24 @@ const TRAVEL_MODES: { value: TravelMode; label: string }[] = [
 
 type SetTravelMode = (stopId: string, mode: TravelMode | null) => void;
 
+function TravelCost({ stop }: { stop: Stop }) {
+  const [setTravelCost] = useSetTravelCostMutation();
+  return (
+    <InlineCost
+      value={stop.travelCost}
+      label={`getting to ${stop.place.name}`}
+      onSave={(travelCost) => setTravelCost({ variables: { id: stop.id, travelCost } })}
+    />
+  );
+}
+
 function LegRow({
+  stop,
   leg,
   routes,
   onSetTravelMode,
 }: {
+  stop: Stop;
   leg: Leg;
   routes: LegRoutes;
   onSetTravelMode: SetTravelMode;
@@ -56,7 +77,7 @@ function LegRow({
   const route = routes[leg.key];
   const Icon = LEG_ICONS[leg.mode];
   return (
-    <div className="flex items-center gap-1.5 py-1.5 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-1.5 py-1.5 text-xs text-muted-foreground">
       <Icon className="size-3.5 shrink-0" />
       <select
         aria-label="How you get to the next stop"
@@ -78,6 +99,8 @@ function LegRow({
             .filter(Boolean)
             .join(' · ')
         : `about ${formatDistance(leg.straightMeters)} in a straight line`}
+      <span aria-hidden>·</span>
+      <TravelCost stop={stop} />
     </div>
   );
 }
@@ -90,6 +113,7 @@ export function PlaceDetails({
   onSetLocation: (place: PlanPlace) => void;
 }) {
   const url = placeUrl(place);
+  const [setEstimatedCost] = useSetEstimatedCostMutation();
   return (
     <div className="flex flex-col gap-1 text-sm">
       <div className="text-xs text-muted-foreground">
@@ -97,6 +121,13 @@ export function PlaceDetails({
       </div>
       {place.notes && <p className="whitespace-pre-line text-gray-700">{place.notes}</p>}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <InlineCost
+          value={place.estimatedCost}
+          label={place.name}
+          onSave={(estimatedCost) =>
+            setEstimatedCost({ variables: { id: place.id, estimatedCost } })
+          }
+        />
         {place.reviewLinks.map((link, i) => (
           <a
             key={link}
@@ -166,7 +197,13 @@ function StopRow({
     <li ref={ref} className="scroll-mb-4 scroll-mt-[calc(42vh+5rem)] lg:scroll-mt-20">
       {leg && (
         <div className="ml-[13px] border-l-2 border-dotted pl-6" style={{ borderColor: color }}>
-          <LegRow leg={leg} routes={routes} onSetTravelMode={onSetTravelMode} />
+          <LegRow stop={stop} leg={leg} routes={routes} onSetTravelMode={onSetTravelMode} />
+        </div>
+      )}
+      {/* No leg to draw (the first stop, or one not on the map), but getting here costs something. */}
+      {!leg && stop.travelCost !== null && (
+        <div className="flex items-center gap-1.5 py-1.5 pl-10 text-xs text-muted-foreground">
+          Getting here: <TravelCost stop={stop} />
         </div>
       )}
       <div className={cn('flex gap-3 rounded-lg py-1.5', active && 'bg-muted')}>
@@ -204,6 +241,7 @@ function StopRow({
 interface DayCardProps {
   day: ItineraryDay;
   routes: LegRoutes;
+  weather: DayWeather | undefined;
   open: boolean;
   activeStopId: string | null;
   onToggle: () => void;
@@ -215,6 +253,7 @@ interface DayCardProps {
 export function DayCard({
   day,
   routes,
+  weather,
   open,
   activeStopId,
   onToggle,
@@ -233,6 +272,7 @@ export function DayCard({
     durations.length > 0 &&
       durations.every((d) => d != null) &&
       `${formatDuration(durations.reduce<number>((sum, d) => sum + (d ?? 0), 0))} travel`,
+    day.estimatedCost > 0 && `est. ${formatVnd(day.estimatedCost)}`,
   ].filter(Boolean);
 
   return (
@@ -256,6 +296,7 @@ export function DayCard({
               </span>
               <span className="text-sm text-muted-foreground">{format(day.date, 'EEE, MMM d')}</span>
             </span>
+            {weather && <WeatherLine weather={weather} />}
             {day.stops.length > 0 ? (
               <>
                 <span className="block text-xs text-muted-foreground">{summary.join(' · ')}</span>

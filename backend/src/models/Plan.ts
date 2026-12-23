@@ -11,6 +11,8 @@ export interface IPlan extends Document {
   googleEventId?: string;
   /** Whether the plan's activities are copied to the owner's Event Manager calendar (DAN-95). */
   calendarSync: boolean;
+  /** Estimated costs that belong to no place, such as flights: per person, in VND. */
+  otherCosts: { name: string; amount: number }[];
 }
 
 const PlanSchema: Schema = new Schema({
@@ -21,6 +23,15 @@ const PlanSchema: Schema = new Schema({
   userId: { type: String, required: true, index: true },
   googleEventId: { type: String },
   calendarSync: { type: Boolean, default: false },
+  otherCosts: {
+    type: [
+      new Schema(
+        { name: { type: String, required: true }, amount: { type: Number, required: true, min: 0 } },
+        { _id: false },
+      ),
+    ],
+    default: [],
+  },
 }, { timestamps: true });
 
 export const Plan = mongoose.model<IPlan>('Plan', PlanSchema);

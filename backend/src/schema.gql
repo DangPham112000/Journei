@@ -16,6 +16,20 @@ type Destination {
   name: String!
 }
 
+"""
+An estimated cost of the trip that belongs to no place, such as flights. Every cost in Journei is an
+estimate per person in VND; what was really spent belongs in Bill Splitter.
+"""
+type EstimatedCost {
+  name: String!
+  amount: Float!
+}
+
+input EstimatedCostInput {
+  name: String!
+  amount: Float!
+}
+
 type Plan {
   id: ID!
   title: String!
@@ -27,6 +41,7 @@ type Plan {
   googleEventId: String
   "Whether the plan's activities are copied to the owner's Event Manager calendar."
   calendarSync: Boolean!
+  otherCosts: [EstimatedCost!]!
 }
 
 "Where a place is on the map."
@@ -57,6 +72,8 @@ type Place {
   visitStatus: String!
   "Null until the place has been found on the map."
   location: PlaceLocation
+  "Estimated cost per person in VND; null when unknown. Counted once, however often it is visited."
+  estimatedCost: Float
 }
 
 enum TravelMode {
@@ -73,6 +90,8 @@ type ScheduledActivity {
   endTime: String!
   "How the traveller gets here from the previous stop. Null: walking when it is near, else driving."
   travelMode: TravelMode
+  "Estimated cost per person in VND of getting here (taxi, train ticket); null when unknown."
+  travelCost: Float
   "The activity's event in Event Manager, or null when it is not on the calendar."
   calendarEvent: CalendarEventLink
   """
@@ -137,6 +156,8 @@ type Mutation {
     startDate: String
     endDate: String
     destinationIds: [ID!]
+    "Replaces the whole list."
+    otherCosts: [EstimatedCostInput!]
   ): Plan!
 
   deletePlan(id: ID!): Boolean!
@@ -156,6 +177,7 @@ type Mutation {
     reviewLinks: [String!]
     notes: String
     location: PlaceLocationInput
+    estimatedCost: Float
   ): Place!
 
   updatePlace(
@@ -168,6 +190,8 @@ type Mutation {
     visitStatus: String
     "Pass null to remove the location."
     location: PlaceLocationInput
+    "Pass null to remove the cost."
+    estimatedCost: Float
   ): Place!
 
   deletePlace(id: ID!): Boolean!
@@ -177,6 +201,7 @@ type Mutation {
     startTime: String!
     endTime: String!
     travelMode: TravelMode
+    travelCost: Float
   ): ScheduledActivity!
 
   updateScheduledActivity(
@@ -186,6 +211,8 @@ type Mutation {
     endTime: String
     "Pass null to go back to the default."
     travelMode: TravelMode
+    "Pass null to remove the cost."
+    travelCost: Float
   ): ScheduledActivity!
 
   deleteScheduledActivity(id: ID!): Boolean!

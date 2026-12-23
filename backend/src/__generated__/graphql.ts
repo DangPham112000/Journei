@@ -41,6 +41,21 @@ export type Destination = {
   name: Scalars['String']['output'];
 };
 
+/**
+ * An estimated cost of the trip that belongs to no place, such as flights. Every cost in Journei is an
+ * estimate per person in VND; what was really spent belongs in Bill Splitter.
+ */
+export type EstimatedCost = {
+  __typename?: 'EstimatedCost';
+  amount: Scalars['Float']['output'];
+  name: Scalars['String']['output'];
+};
+
+export type EstimatedCostInput = {
+  amount: Scalars['Float']['input'];
+  name: Scalars['String']['input'];
+};
+
 export type Mutation = {
   __typename?: 'Mutation';
   createCategory: Category;
@@ -75,6 +90,7 @@ export type MutationCreateDestinationArgs = {
 export type MutationCreatePlaceArgs = {
   categoryId: Scalars['ID']['input'];
   destinationId: Scalars['ID']['input'];
+  estimatedCost?: InputMaybe<Scalars['Float']['input']>;
   location?: InputMaybe<PlaceLocationInput>;
   name: Scalars['String']['input'];
   notes?: InputMaybe<Scalars['String']['input']>;
@@ -96,6 +112,7 @@ export type MutationCreateScheduledActivityArgs = {
   endTime: Scalars['String']['input'];
   placeId: Scalars['ID']['input'];
   startTime: Scalars['String']['input'];
+  travelCost?: InputMaybe<Scalars['Float']['input']>;
   travelMode?: InputMaybe<TravelMode>;
 };
 
@@ -123,6 +140,7 @@ export type MutationSetPlanCalendarSyncArgs = {
 
 export type MutationUpdatePlaceArgs = {
   categoryId?: InputMaybe<Scalars['ID']['input']>;
+  estimatedCost?: InputMaybe<Scalars['Float']['input']>;
   id: Scalars['ID']['input'];
   location?: InputMaybe<PlaceLocationInput>;
   name?: InputMaybe<Scalars['String']['input']>;
@@ -137,6 +155,7 @@ export type MutationUpdatePlanArgs = {
   destinationIds?: InputMaybe<Array<Scalars['ID']['input']>>;
   endDate?: InputMaybe<Scalars['String']['input']>;
   id: Scalars['ID']['input'];
+  otherCosts?: InputMaybe<Array<EstimatedCostInput>>;
   startDate?: InputMaybe<Scalars['String']['input']>;
   title?: InputMaybe<Scalars['String']['input']>;
 };
@@ -147,6 +166,7 @@ export type MutationUpdateScheduledActivityArgs = {
   id: Scalars['ID']['input'];
   placeId?: InputMaybe<Scalars['ID']['input']>;
   startTime?: InputMaybe<Scalars['String']['input']>;
+  travelCost?: InputMaybe<Scalars['Float']['input']>;
   travelMode?: InputMaybe<TravelMode>;
 };
 
@@ -154,6 +174,8 @@ export type Place = {
   __typename?: 'Place';
   category: Category;
   destination: Destination;
+  /** Estimated cost per person in VND; null when unknown. Counted once, however often it is visited. */
+  estimatedCost?: Maybe<Scalars['Float']['output']>;
   id: Scalars['ID']['output'];
   /** Null until the place has been found on the map. */
   location?: Maybe<PlaceLocation>;
@@ -190,6 +212,7 @@ export type Plan = {
   endDate: Scalars['String']['output'];
   googleEventId?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
+  otherCosts: Array<EstimatedCost>;
   startDate: Scalars['String']['output'];
   title: Scalars['String']['output'];
   /** Clerk user id of the owner. */
@@ -254,6 +277,8 @@ export type ScheduledActivity = {
   id: Scalars['ID']['output'];
   place: Place;
   startTime: Scalars['String']['output'];
+  /** Estimated cost per person in VND of getting here (taxi, train ticket); null when unknown. */
+  travelCost?: Maybe<Scalars['Float']['output']>;
   /** How the traveller gets here from the previous stop. Null: walking when it is near, else driving. */
   travelMode?: Maybe<TravelMode>;
 };
@@ -352,6 +377,8 @@ export type ResolversTypes = {
   CalendarEventLink: ResolverTypeWrapper<CalendarEventLink>;
   Category: ResolverTypeWrapper<Category>;
   Destination: ResolverTypeWrapper<Destination>;
+  EstimatedCost: ResolverTypeWrapper<EstimatedCost>;
+  EstimatedCostInput: EstimatedCostInput;
   Float: ResolverTypeWrapper<Scalars['Float']['output']>;
   ID: ResolverTypeWrapper<Scalars['ID']['output']>;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
@@ -373,6 +400,8 @@ export type ResolversParentTypes = {
   CalendarEventLink: CalendarEventLink;
   Category: Category;
   Destination: Destination;
+  EstimatedCost: EstimatedCost;
+  EstimatedCostInput: EstimatedCostInput;
   Float: Scalars['Float']['output'];
   ID: Scalars['ID']['output'];
   Mutation: Record<PropertyKey, never>;
@@ -410,6 +439,11 @@ export type DestinationResolvers<ContextType = any, ParentType extends Resolvers
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
+export type EstimatedCostResolvers<ContextType = any, ParentType extends ResolversParentTypes['EstimatedCost'] = ResolversParentTypes['EstimatedCost']> = {
+  amount?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
 export type MutationResolvers<ContextType = any, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = {
   createCategory?: Resolver<ResolversTypes['Category'], ParentType, ContextType, RequireFields<MutationCreateCategoryArgs, 'name'>>;
   createDestination?: Resolver<ResolversTypes['Destination'], ParentType, ContextType, RequireFields<MutationCreateDestinationArgs, 'name'>>;
@@ -428,6 +462,7 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
 export type PlaceResolvers<ContextType = any, ParentType extends ResolversParentTypes['Place'] = ResolversParentTypes['Place']> = {
   category?: Resolver<ResolversTypes['Category'], ParentType, ContextType>;
   destination?: Resolver<ResolversTypes['Destination'], ParentType, ContextType>;
+  estimatedCost?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   location?: Resolver<Maybe<ResolversTypes['PlaceLocation']>, ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -451,6 +486,7 @@ export type PlanResolvers<ContextType = any, ParentType extends ResolversParentT
   endDate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   googleEventId?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  otherCosts?: Resolver<Array<ResolversTypes['EstimatedCost']>, ParentType, ContextType>;
   startDate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   userId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
@@ -476,6 +512,7 @@ export type ScheduledActivityResolvers<ContextType = any, ParentType extends Res
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   place?: Resolver<ResolversTypes['Place'], ParentType, ContextType>;
   startTime?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  travelCost?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
   travelMode?: Resolver<Maybe<ResolversTypes['TravelMode']>, ParentType, ContextType>;
 };
 
@@ -491,6 +528,7 @@ export type Resolvers<ContextType = any> = {
   CalendarEventLink?: CalendarEventLinkResolvers<ContextType>;
   Category?: CategoryResolvers<ContextType>;
   Destination?: DestinationResolvers<ContextType>;
+  EstimatedCost?: EstimatedCostResolvers<ContextType>;
   Mutation?: MutationResolvers<ContextType>;
   Place?: PlaceResolvers<ContextType>;
   PlaceLocation?: PlaceLocationResolvers<ContextType>;

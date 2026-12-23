@@ -119,6 +119,7 @@ export const resolvers = {
   Plan: {
     id: (parent: any) => parent._id || parent.id,
     calendarSync: (parent: any) => !!parent.calendarSync,
+    otherCosts: (parent: any) => parent.otherCosts ?? [],
     // A Date would be serialized as milliseconds ("1793491200000"), which the browser cannot parse.
     startDate: (parent: any) => new Date(parent.startDate).toISOString(),
     endDate: (parent: any) => new Date(parent.endDate).toISOString(),
@@ -182,6 +183,7 @@ export const resolvers = {
       if (args.startDate) plan.startDate = args.startDate;
       if (args.endDate) plan.endDate = args.endDate;
       if (args.destinationIds) plan.destinations = args.destinationIds;
+      if (args.otherCosts) plan.otherCosts = args.otherCosts;
 
       await plan.save();
       // The plan's title is in each event's description.
@@ -232,6 +234,7 @@ export const resolvers = {
         notes: args.notes,
         visitStatus: 'PLANNED',
         location: args.location ?? null,
+        estimatedCost: args.estimatedCost ?? null,
       });
 
       return await Place.findById(place._id)
@@ -252,6 +255,7 @@ export const resolvers = {
       if (args.notes !== undefined) place.notes = args.notes;
       if (args.visitStatus !== undefined) place.visitStatus = args.visitStatus;
       if (args.location !== undefined) place.location = args.location;
+      if (args.estimatedCost !== undefined) place.estimatedCost = args.estimatedCost;
       const nameChanged = place.isModified('name');
 
       await place.save();
@@ -288,6 +292,7 @@ export const resolvers = {
         startTime: args.startTime,
         endTime: args.endTime,
         travelMode: args.travelMode ?? null,
+        travelCost: args.travelCost ?? null,
       });
       await syncActivity(activity._id, sessionToken(context));
 
@@ -320,6 +325,7 @@ export const resolvers = {
       if (args.startTime) activity.startTime = args.startTime;
       if (args.endTime) activity.endTime = args.endTime;
       if (args.travelMode !== undefined) activity.travelMode = args.travelMode;
+      if (args.travelCost !== undefined) activity.travelCost = args.travelCost;
 
       await activity.save();
       await syncActivity(activity._id, sessionToken(context));

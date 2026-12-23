@@ -28,6 +28,14 @@ const travelMode = z
   .enum(TRAVEL_MODES)
   .describe('How the user gets here from the previous stop. Default: walking when it is near, else driving.');
 
+const cost = z.number().min(0);
+const estimatedCost = cost.describe(
+  'Estimated cost per person in VND, e.g. 220000. A plan, not money already spent: that belongs in Bill Splitter.',
+);
+const travelCost = cost.describe(
+  'Estimated cost per person in VND of getting here from the previous stop, e.g. a taxi or a train ticket.',
+);
+
 const toResult = (data: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
 });
@@ -151,6 +159,10 @@ export function registerTools(server: McpServer, user: AuthUser) {
         startDate: z.string().optional(),
         endDate: z.string().optional(),
         destinationIds: z.array(z.string()).min(1).optional().describe('Replaces the whole list'),
+        otherCosts: z
+          .array(z.object({ name: z.string().min(1), amount: estimatedCost }))
+          .optional()
+          .describe('Estimated costs that belong to no place, such as flights or a visa. Replaces the whole list'),
       },
     },
     runWith(({ planId, ...rest }: { planId: string; [k: string]: unknown }) =>
@@ -161,7 +173,7 @@ export function registerTools(server: McpServer, user: AuthUser) {
   server.registerTool(
     'create_place',
     {
-      description: 
+      description:
         'Add a place (restaurant, sight, hotel, station...) to one of the user\'s plans. Status starts as PLANNED. Do not add a taxi, train or flight as a place: the app draws the way between stops, see travelMode of create_scheduled_activity.',
       inputSchema: {
         planId: z.string(),
@@ -172,6 +184,7 @@ export function registerTools(server: McpServer, user: AuthUser) {
         reviewLinks: z.array(z.string()).optional(),
         notes: z.string().optional(),
         location: location.optional(),
+        estimatedCost: estimatedCost.optional(),
       },
     },
     runWith((args: Record<string, unknown>) => M.createPlace(null, args, ctx)),
@@ -190,6 +203,7 @@ export function registerTools(server: McpServer, user: AuthUser) {
         notes: z.string().optional(),
         visitStatus: z.enum(['PLANNED', 'VISITED']).optional(),
         location: location.nullable().optional().describe('Where the place is on the trip map; null removes it'),
+        estimatedCost: estimatedCost.nullable().optional(),
       },
     },
     runWith(({ placeId, ...rest }: { placeId: string; [k: string]: unknown }) =>
@@ -201,7 +215,7 @@ export function registerTools(server: McpServer, user: AuthUser) {
     'create_scheduled_activity',
     {
       description: 'Schedule a visit to a place at a given time window.',
-      inputSchema: { placeId: z.string(), startTime: dateTime, endTime: dateTime, travelMode: travelMode.optional() },
+      inputSchema: { placeId: z.string(), startTime: dateTime, endTime: dateTime, travelMode: travelMode.optional(), travelCost: travelCost.optional() },
     },
     runWith((args: Record<string, unknown>) =>
       M.createScheduledActivity(null, args, ctx),
@@ -218,6 +232,7 @@ export function registerTools(server: McpServer, user: AuthUser) {
         startTime: dateTime.optional(),
         endTime: dateTime.optional(),
         travelMode: travelMode.nullable().optional().describe('How the user gets here from the previous stop; null goes back to the default'),
+        travelCost: travelCost.nullable().optional(),
       },
     },
     runWith(({ activityId, ...rest }: { activityId: string; [k: string]: unknown }) =>

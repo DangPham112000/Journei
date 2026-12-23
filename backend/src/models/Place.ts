@@ -21,6 +21,8 @@ export interface IPlace extends Document {
   notes?: string;
   visitStatus: 'PLANNED' | 'VISITED';
   location?: IPlaceLocation | null;
+  /** Per person, in VND. */
+  estimatedCost?: number | null;
 }
 
 const PlaceSchema: Schema = new Schema({
@@ -44,6 +46,7 @@ const PlaceSchema: Schema = new Schema({
     ),
     default: null,
   },
+  estimatedCost: { type: Number, min: 0, default: null },
 }, { timestamps: true });
 
 export const Place = mongoose.model<IPlace>('Place', PlaceSchema);

@@ -5,6 +5,11 @@ export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' |
 import { gql } from '@apollo/client';
 import * as Apollo from '@apollo/client';
 const defaultOptions = {} as const;
+export type EstimatedCostInput = {
+  amount: number;
+  name: string;
+};
+
 export type PlaceLocationInput = {
   address?: string | null | undefined;
   googlePlaceId?: string | null | undefined;
@@ -33,7 +38,7 @@ export type GetPlanQueryVariables = Exact<{
 }>;
 
 
-export type GetPlanQuery = { plan: { id: string, title: string, startDate: string, endDate: string, calendarSync: boolean, destinations: Array<{ id: string, name: string }> } | null };
+export type GetPlanQuery = { plan: { id: string, title: string, startDate: string, endDate: string, calendarSync: boolean, otherCosts: Array<{ name: string, amount: number }>, destinations: Array<{ id: string, name: string }> } | null };
 
 export type GetDestinationsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -69,7 +74,7 @@ export type GetPlacesForPlanQueryVariables = Exact<{
 }>;
 
 
-export type GetPlacesForPlanQuery = { placesForPlan: Array<{ id: string, name: string, priceRange: string | null, reviewLinks: Array<string>, notes: string | null, visitStatus: string, location: { lat: number, lng: number, address: string | null, googlePlaceId: string | null } | null, destination: { id: string, name: string }, category: { id: string, name: string } }> };
+export type GetPlacesForPlanQuery = { placesForPlan: Array<{ id: string, name: string, priceRange: string | null, reviewLinks: Array<string>, notes: string | null, visitStatus: string, estimatedCost: number | null, location: { lat: number, lng: number, address: string | null, googlePlaceId: string | null } | null, destination: { id: string, name: string }, category: { id: string, name: string } }> };
 
 export type GetRecommendedPlacesQueryVariables = Exact<{
   destinationId: string | number;
@@ -97,7 +102,7 @@ export type GetScheduledActivitiesForPlanQueryVariables = Exact<{
 }>;
 
 
-export type GetScheduledActivitiesForPlanQuery = { scheduledActivitiesForPlan: Array<{ id: string, startTime: string, endTime: string, travelMode: TravelMode | null, calendarEvent: { id: string, url: string } | null, calendarConflicts: Array<{ id: string, title: string, startTime: string, endTime: string, url: string }>, place: { id: string, name: string, category: { name: string }, destination: { name: string } } }> };
+export type GetScheduledActivitiesForPlanQuery = { scheduledActivitiesForPlan: Array<{ id: string, startTime: string, endTime: string, travelMode: TravelMode | null, travelCost: number | null, calendarEvent: { id: string, url: string } | null, calendarConflicts: Array<{ id: string, title: string, startTime: string, endTime: string, url: string }>, place: { id: string, name: string, category: { name: string }, destination: { name: string } } }> };
 
 export type CreateScheduledActivityMutationVariables = Exact<{
   placeId: string | number;
@@ -154,6 +159,30 @@ export type UpdateScheduledActivityMutationVariables = Exact<{
 
 
 export type UpdateScheduledActivityMutation = { updateScheduledActivity: { id: string, startTime: string, endTime: string, place: { id: string, name: string } } };
+
+export type SetEstimatedCostMutationVariables = Exact<{
+  id: string | number;
+  estimatedCost?: number | null | undefined;
+}>;
+
+
+export type SetEstimatedCostMutation = { updatePlace: { id: string, estimatedCost: number | null } };
+
+export type SetTravelCostMutationVariables = Exact<{
+  id: string | number;
+  travelCost?: number | null | undefined;
+}>;
+
+
+export type SetTravelCostMutation = { updateScheduledActivity: { id: string, travelCost: number | null } };
+
+export type SetOtherCostsMutationVariables = Exact<{
+  id: string | number;
+  otherCosts: Array<EstimatedCostInput> | EstimatedCostInput;
+}>;
+
+
+export type SetOtherCostsMutation = { updatePlan: { id: string, otherCosts: Array<{ name: string, amount: number }> } };
 
 export type SetTravelModeMutationVariables = Exact<{
   id: string | number;
@@ -301,6 +330,10 @@ export const GetPlanDocument = gql`
     startDate
     endDate
     calendarSync
+    otherCosts {
+      name
+      amount
+    }
     destinations {
       id
       name
@@ -518,6 +551,7 @@ export const GetPlacesForPlanDocument = gql`
     reviewLinks
     notes
     visitStatus
+    estimatedCost
     location {
       ...PlaceLocationFields
     }
@@ -679,6 +713,7 @@ export const GetScheduledActivitiesForPlanDocument = gql`
     startTime
     endTime
     travelMode
+    travelCost
     calendarEvent {
       id
       url
@@ -998,6 +1033,114 @@ export function useUpdateScheduledActivityMutation(baseOptions?: Apollo.Mutation
 export type UpdateScheduledActivityMutationHookResult = ReturnType<typeof useUpdateScheduledActivityMutation>;
 export type UpdateScheduledActivityMutationResult = Apollo.MutationResult<UpdateScheduledActivityMutation>;
 export type UpdateScheduledActivityMutationOptions = Apollo.BaseMutationOptions<UpdateScheduledActivityMutation, UpdateScheduledActivityMutationVariables>;
+export const SetEstimatedCostDocument = gql`
+    mutation SetEstimatedCost($id: ID!, $estimatedCost: Float) {
+  updatePlace(id: $id, estimatedCost: $estimatedCost) {
+    id
+    estimatedCost
+  }
+}
+    `;
+export type SetEstimatedCostMutationFn = Apollo.MutationFunction<SetEstimatedCostMutation, SetEstimatedCostMutationVariables>;
+
+/**
+ * __useSetEstimatedCostMutation__
+ *
+ * To run a mutation, you first call `useSetEstimatedCostMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useSetEstimatedCostMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [setEstimatedCostMutation, { data, loading, error }] = useSetEstimatedCostMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      estimatedCost: // value for 'estimatedCost'
+ *   },
+ * });
+ */
+export function useSetEstimatedCostMutation(baseOptions?: Apollo.MutationHookOptions<SetEstimatedCostMutation, SetEstimatedCostMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<SetEstimatedCostMutation, SetEstimatedCostMutationVariables>(SetEstimatedCostDocument, options);
+      }
+export type SetEstimatedCostMutationHookResult = ReturnType<typeof useSetEstimatedCostMutation>;
+export type SetEstimatedCostMutationResult = Apollo.MutationResult<SetEstimatedCostMutation>;
+export type SetEstimatedCostMutationOptions = Apollo.BaseMutationOptions<SetEstimatedCostMutation, SetEstimatedCostMutationVariables>;
+export const SetTravelCostDocument = gql`
+    mutation SetTravelCost($id: ID!, $travelCost: Float) {
+  updateScheduledActivity(id: $id, travelCost: $travelCost) {
+    id
+    travelCost
+  }
+}
+    `;
+export type SetTravelCostMutationFn = Apollo.MutationFunction<SetTravelCostMutation, SetTravelCostMutationVariables>;
+
+/**
+ * __useSetTravelCostMutation__
+ *
+ * To run a mutation, you first call `useSetTravelCostMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useSetTravelCostMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [setTravelCostMutation, { data, loading, error }] = useSetTravelCostMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      travelCost: // value for 'travelCost'
+ *   },
+ * });
+ */
+export function useSetTravelCostMutation(baseOptions?: Apollo.MutationHookOptions<SetTravelCostMutation, SetTravelCostMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<SetTravelCostMutation, SetTravelCostMutationVariables>(SetTravelCostDocument, options);
+      }
+export type SetTravelCostMutationHookResult = ReturnType<typeof useSetTravelCostMutation>;
+export type SetTravelCostMutationResult = Apollo.MutationResult<SetTravelCostMutation>;
+export type SetTravelCostMutationOptions = Apollo.BaseMutationOptions<SetTravelCostMutation, SetTravelCostMutationVariables>;
+export const SetOtherCostsDocument = gql`
+    mutation SetOtherCosts($id: ID!, $otherCosts: [EstimatedCostInput!]!) {
+  updatePlan(id: $id, otherCosts: $otherCosts) {
+    id
+    otherCosts {
+      name
+      amount
+    }
+  }
+}
+    `;
+export type SetOtherCostsMutationFn = Apollo.MutationFunction<SetOtherCostsMutation, SetOtherCostsMutationVariables>;
+
+/**
+ * __useSetOtherCostsMutation__
+ *
+ * To run a mutation, you first call `useSetOtherCostsMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useSetOtherCostsMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [setOtherCostsMutation, { data, loading, error }] = useSetOtherCostsMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      otherCosts: // value for 'otherCosts'
+ *   },
+ * });
+ */
+export function useSetOtherCostsMutation(baseOptions?: Apollo.MutationHookOptions<SetOtherCostsMutation, SetOtherCostsMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<SetOtherCostsMutation, SetOtherCostsMutationVariables>(SetOtherCostsDocument, options);
+      }
+export type SetOtherCostsMutationHookResult = ReturnType<typeof useSetOtherCostsMutation>;
+export type SetOtherCostsMutationResult = Apollo.MutationResult<SetOtherCostsMutation>;
+export type SetOtherCostsMutationOptions = Apollo.BaseMutationOptions<SetOtherCostsMutation, SetOtherCostsMutationVariables>;
 export const SetTravelModeDocument = gql`
     mutation SetTravelMode($id: ID!, $travelMode: TravelMode) {
   updateScheduledActivity(id: $id, travelMode: $travelMode) {

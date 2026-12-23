@@ -2,32 +2,36 @@ import { useMemo, useState } from 'react';
 import { ChevronDown, Loader2, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { buildDays, type PlanPlace } from '@/lib/itinerary';
+import { useDayWeather } from '@/lib/useDayWeather';
 import { useLegRoutes } from '@/lib/useLegRoutes';
 import { usePlaceFinder } from '@/lib/usePlaceFinder';
 import {
   useSetPlaceLocationMutation,
   useSetTravelModeMutation,
+  type GetPlanQuery,
   type GetScheduledActivitiesForPlanQuery,
 } from '../../__generated__/graphql';
+import { CostSummary } from './CostSummary';
 import { DayCard, PlaceDetails } from './DayCard';
 import { ItineraryMap } from './ItineraryMap';
 import { LocationDialog } from './LocationDialog';
 
 interface ItineraryViewProps {
-  startDate: string;
-  endDate: string;
+  plan: NonNullable<GetPlanQuery['plan']>;
   places: PlanPlace[];
   activities: GetScheduledActivitiesForPlanQuery['scheduledActivitiesForPlan'];
 }
 
 /** The trip day by day, next to a map with each day's stops and the way between them. */
-export function ItineraryView({ startDate, endDate, places, activities }: ItineraryViewProps) {
+export function ItineraryView({ plan, places, activities }: ItineraryViewProps) {
+  const { startDate, endDate } = plan;
   const days = useMemo(
     () => buildDays(startDate, endDate, places, activities),
     [startDate, endDate, places, activities],
   );
   const legs = useMemo(() => days.flatMap((d) => d.legs), [days]);
   const routes = useLegRoutes(legs);
+  const weather = useDayWeather(days);
   const unscheduled = useMemo(() => {
     const scheduled = new Set(days.flatMap((d) => d.stops.map((s) => s.place.id)));
     return places.filter((p) => !scheduled.has(p.id));
@@ -95,6 +99,12 @@ export function ItineraryView({ startDate, endDate, places, activities }: Itiner
       </div>
 
       <div className="flex min-w-0 flex-col gap-3 lg:order-1">
+        <CostSummary
+          planId={plan.id}
+          days={days}
+          unscheduled={unscheduled}
+          otherCosts={plan.otherCosts}
+        />
         {missing.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
             <span className="flex items-center gap-2">
@@ -116,6 +126,7 @@ export function ItineraryView({ startDate, endDate, places, activities }: Itiner
             key={day.key}
             day={day}
             routes={routes}
+            weather={weather[day.key]}
             open={day.key === openDayKey}
             activeStopId={activeStopId}
             onToggle={() => toggleDay(day.key)}
@@ -147,6 +158,15 @@ export function ItineraryView({ startDate, endDate, places, activities }: Itiner
               ))}
             </ul>
           </details>
+        )}
+        {Object.keys(weather).length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            Weather by{' '}
+            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline">
+              Open-Meteo.com
+            </a>
+            , up to 16 days ahead.
+          </p>
         )}
       </div>
 

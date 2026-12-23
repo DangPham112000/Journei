@@ -340,8 +340,7 @@ function PlanDetails() {
 
         <TabsContent value="itinerary" className="mt-0">
           <ItineraryView
-            startDate={plan.startDate}
-            endDate={plan.endDate}
+            plan={plan}
             places={placesData?.placesForPlan ?? []}
             activities={scheduleData?.scheduledActivitiesForPlan ?? []}
           />

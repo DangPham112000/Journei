@@ -31,6 +31,7 @@ export const seedMockData = async () => {
     endDate: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000), // In 3 days
     destinations: [destDalat._id],
     userId: MOCK_USER.clerkId,
+    otherCosts: [{ name: 'Flights', amount: 2500000 }],
   });
 
   // Create mock places
@@ -42,6 +43,7 @@ export const seedMockData = async () => {
     priceRange: '2,000,000 - 5,000,000 VND',
     reviewLinks: ['https://example.com/review1'],
     notes: 'Beautiful French colonial architecture',
+    estimatedCost: 1500000,
     visitStatus: 'PLANNED',
     location: { lat: 11.9365, lng: 108.4419, address: '2 Trần Phú, Đà Lạt' },
   });
@@ -54,6 +56,7 @@ export const seedMockData = async () => {
     priceRange: '50,000 - 150,000 VND',
     reviewLinks: [],
     notes: 'Must try the bánh mì',
+    estimatedCost: 80000,
     visitStatus: 'VISITED',
     location: { lat: 11.9427, lng: 108.4353, address: '15-19 Ba Tháng Hai, Đà Lạt' },
   });

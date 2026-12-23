@@ -2,6 +2,7 @@ import { addDays, differenceInCalendarDays, format, startOfDay } from 'date-fns'
 import type {
   GetPlacesForPlanQuery,
   GetScheduledActivitiesForPlanQuery,
+  TravelMode,
 } from '../__generated__/graphql';
 
 export type PlanPlace = GetPlacesForPlanQuery['placesForPlan'][number];
@@ -19,16 +20,20 @@ export interface Stop {
   number: number;
   start: Date;
   end: Date;
+  /** Chosen way to get here; null picks by distance. */
+  travelMode: TravelMode | null;
   place: PlanPlace;
 }
 
-/** WALKING and DRIVING legs follow roads; FAR ones (a flight, a train) are a straight line. */
-export type LegMode = 'WALKING' | 'DRIVING' | 'FAR';
+/** WALKING and DRIVING legs follow roads; the others are a straight line. */
+export type LegMode = TravelMode | 'FAR';
 
 /** The way from the previous stop that is on the map to `toStopId`. */
 export interface Leg {
   key: string;
   toStopId: string;
+  /** The mode the user chose, or null when `mode` was picked by distance. */
+  chosenMode: TravelMode | null;
   from: LatLng;
   to: LatLng;
   mode: LegMode;
@@ -77,17 +82,18 @@ const toLatLng = ({ lat, lng }: LatLng): LatLng => ({ lat, lng });
 
 function buildLegs(stops: Stop[]): Leg[] {
   const located = stops.flatMap((s) =>
-    s.place.location ? [{ id: s.id, at: toLatLng(s.place.location) }] : [],
+    s.place.location ? [{ id: s.id, chosenMode: s.travelMode, at: toLatLng(s.place.location) }] : [],
   );
   return located.slice(1).flatMap((stop, i) => {
     const from = located[i].at;
     const straightMeters = distanceMeters(from, stop.at);
     if (straightMeters < SAME_SPOT_METERS) return [];
-    const mode = legMode(straightMeters);
+    const mode = stop.chosenMode ?? legMode(straightMeters);
     return [
       {
         key: `${mode}:${from.lat},${from.lng}>${stop.at.lat},${stop.at.lng}`,
         toStopId: stop.id,
+        chosenMode: stop.chosenMode,
         from,
         to: stop.at,
         mode,
@@ -130,6 +136,7 @@ export function buildDays(
       number: stops.length + 1,
       start,
       end: new Date(activity.endTime),
+      travelMode: activity.travelMode ?? null,
       place,
     });
   }
@@ -147,6 +154,18 @@ export function buildDays(
         legs: buildLegs(stops),
       };
     });
+}
+
+/** From the last stop of a day to the first of the next one, where they are not the same spot. */
+export function overnightMoves(days: ItineraryDay[]): { key: string; from: LatLng; to: LatLng }[] {
+  const spots = days.flatMap((day) => {
+    const located = day.stops.flatMap((s) => (s.place.location ? [toLatLng(s.place.location)] : []));
+    return located.length > 0 ? [{ key: day.key, first: located[0], last: located.at(-1)! }] : [];
+  });
+  return spots
+    .slice(1)
+    .map((spot, i) => ({ key: spot.key, from: spots[i].last, to: spot.first }))
+    .filter(({ from, to }) => distanceMeters(from, to) >= SAME_SPOT_METERS);
 }
 
 export const formatDistance = (meters: number) =>

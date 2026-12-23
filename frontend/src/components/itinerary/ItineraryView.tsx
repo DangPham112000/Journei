@@ -6,6 +6,7 @@ import { useLegRoutes } from '@/lib/useLegRoutes';
 import { usePlaceFinder } from '@/lib/usePlaceFinder';
 import {
   useSetPlaceLocationMutation,
+  useSetTravelModeMutation,
   type GetScheduledActivitiesForPlanQuery,
 } from '../../__generated__/graphql';
 import { DayCard, PlaceDetails } from './DayCard';
@@ -37,6 +38,7 @@ export function ItineraryView({ startDate, endDate, places, activities }: Itiner
   const [activeStopId, setActiveStopId] = useState<string | null>(null);
   const [placeToLocate, setPlaceToLocate] = useState<PlanPlace | null>(null);
   const [setLocation] = useSetPlaceLocationMutation();
+  const [setTravelMode] = useSetTravelModeMutation();
   const findPlaces = usePlaceFinder();
   const [locating, setLocating] = useState(false);
   const [locateMessage, setLocateMessage] = useState<string | null>(null);
@@ -119,6 +121,9 @@ export function ItineraryView({ startDate, endDate, places, activities }: Itiner
             onToggle={() => toggleDay(day.key)}
             onStopSelect={setActiveStopId}
             onSetLocation={setPlaceToLocate}
+            onSetTravelMode={(id, travelMode) => {
+              setTravelMode({ variables: { id, travelMode } }).catch(console.error);
+            }}
           />
         ))}
 

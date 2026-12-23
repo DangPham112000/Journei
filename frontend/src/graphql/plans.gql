@@ -142,6 +142,7 @@ query GetScheduledActivitiesForPlan($planId: ID!) {
     id
     startTime
     endTime
+    travelMode
     calendarEvent {
       id
       url
@@ -217,6 +218,13 @@ mutation UpdateScheduledActivity($id: ID!, $placeId: ID, $startTime: String, $en
       id
       name
     }
+  }
+}
+
+mutation SetTravelMode($id: ID!, $travelMode: TravelMode) {
+  updateScheduledActivity(id: $id, travelMode: $travelMode) {
+    id
+    travelMode
   }
 }
 

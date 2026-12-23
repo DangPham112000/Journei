@@ -1,6 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { format } from 'date-fns';
-import { Car, ChevronDown, ExternalLink, Footprints, MapPin, Navigation, Route } from 'lucide-react';
+import {
+  Car,
+  ChevronDown,
+  ExternalLink,
+  Footprints,
+  MapPin,
+  Navigation,
+  Plane,
+  Route,
+  TrainFront,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -15,15 +25,54 @@ import {
   type Stop,
 } from '@/lib/itinerary';
 import type { LegRoutes } from '@/lib/useLegRoutes';
+import type { TravelMode } from '../../__generated__/graphql';
 
-const LEG_ICONS = { WALKING: Footprints, DRIVING: Car, FAR: Route };
+const LEG_ICONS = {
+  WALKING: Footprints,
+  DRIVING: Car,
+  TRAIN: TrainFront,
+  FLIGHT: Plane,
+  FAR: Route,
+};
 
-function LegRow({ leg, routes }: { leg: Leg; routes: LegRoutes }) {
+const TRAVEL_MODES: { value: TravelMode; label: string }[] = [
+  { value: 'WALKING', label: 'Walk' },
+  { value: 'DRIVING', label: 'Drive' },
+  { value: 'TRAIN', label: 'Train' },
+  { value: 'FLIGHT', label: 'Flight' },
+];
+
+type SetTravelMode = (stopId: string, mode: TravelMode | null) => void;
+
+function LegRow({
+  leg,
+  routes,
+  onSetTravelMode,
+}: {
+  leg: Leg;
+  routes: LegRoutes;
+  onSetTravelMode: SetTravelMode;
+}) {
   const route = routes[leg.key];
   const Icon = LEG_ICONS[leg.mode];
   return (
     <div className="flex items-center gap-1.5 py-1.5 text-xs text-muted-foreground">
-      <Icon className="size-3.5" />
+      <Icon className="size-3.5 shrink-0" />
+      <select
+        aria-label="How you get to the next stop"
+        value={leg.chosenMode ?? ''}
+        onChange={(e) => onSetTravelMode(leg.toStopId, (e.target.value || null) as TravelMode | null)}
+        className="cursor-pointer rounded bg-transparent py-0.5 hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <option value="">
+          {`Auto${leg.chosenMode ? '' : `: ${TRAVEL_MODES.find((m) => m.value === leg.mode)?.label.toLowerCase() ?? 'far'}`}`}
+        </option>
+        {TRAVEL_MODES.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </select>
       {route
         ? [formatDistance(route.meters), route.durationMs && formatDuration(route.durationMs)]
             .filter(Boolean)
@@ -96,6 +145,7 @@ function StopRow({
   active,
   onSelect,
   onSetLocation,
+  onSetTravelMode,
 }: {
   stop: Stop;
   leg: Leg | undefined;
@@ -105,6 +155,7 @@ function StopRow({
   active: boolean;
   onSelect: () => void;
   onSetLocation: (place: PlanPlace) => void;
+  onSetTravelMode: SetTravelMode;
 }) {
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => {
@@ -115,7 +166,7 @@ function StopRow({
     <li ref={ref} className="scroll-mb-4 scroll-mt-[calc(42vh+5rem)] lg:scroll-mt-20">
       {leg && (
         <div className="ml-[13px] border-l-2 border-dotted pl-6" style={{ borderColor: color }}>
-          <LegRow leg={leg} routes={routes} />
+          <LegRow leg={leg} routes={routes} onSetTravelMode={onSetTravelMode} />
         </div>
       )}
       <div className={cn('flex gap-3 rounded-lg py-1.5', active && 'bg-muted')}>
@@ -158,6 +209,7 @@ interface DayCardProps {
   onToggle: () => void;
   onStopSelect: (stopId: string) => void;
   onSetLocation: (place: PlanPlace) => void;
+  onSetTravelMode: SetTravelMode;
 }
 
 export function DayCard({
@@ -168,6 +220,7 @@ export function DayCard({
   onToggle,
   onStopSelect,
   onSetLocation,
+  onSetTravelMode,
 }: DayCardProps) {
   const contentId = `day-${day.key}`;
   const directions = dayDirectionsUrl(day);
@@ -241,6 +294,7 @@ export function DayCard({
                   active={stop.id === activeStopId}
                   onSelect={() => onStopSelect(stop.id)}
                   onSetLocation={onSetLocation}
+                  onSetTravelMode={onSetTravelMode}
                 />
               ))}
             </ol>

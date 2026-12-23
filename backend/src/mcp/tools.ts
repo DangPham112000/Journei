@@ -3,6 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { AuthUser } from '../auth';
 import { resolvers } from '../graphql/resolvers';
 import { Place } from '../models/Place';
+import { TRAVEL_MODES } from '../models/ScheduledActivity';
 
 // Tools reuse the GraphQL resolvers so ownership checks (walking up to the owning plan) stay in
 // one place. Delete operations are intentionally not exposed: an agent could call them by mistake.
@@ -22,6 +23,10 @@ const location = z
   .describe(
     'Coordinates (WGS 84), so the place and the route to it appear on the trip map. Look them up; leave out if unsure, and the user can find the place on the map in the app.',
   );
+
+const travelMode = z
+  .enum(TRAVEL_MODES)
+  .describe('How the user gets here from the previous stop. Default: walking when it is near, else driving.');
 
 const toResult = (data: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
@@ -156,7 +161,8 @@ export function registerTools(server: McpServer, user: AuthUser) {
   server.registerTool(
     'create_place',
     {
-      description: 'Add a place (restaurant, sight, hotel...) to one of the user\'s plans. Status starts as PLANNED.',
+      description: 
+        'Add a place (restaurant, sight, hotel, station...) to one of the user\'s plans. Status starts as PLANNED. Do not add a taxi, train or flight as a place: the app draws the way between stops, see travelMode of create_scheduled_activity.',
       inputSchema: {
         planId: z.string(),
         name: z.string().min(1),
@@ -195,9 +201,9 @@ export function registerTools(server: McpServer, user: AuthUser) {
     'create_scheduled_activity',
     {
       description: 'Schedule a visit to a place at a given time window.',
-      inputSchema: { placeId: z.string(), startTime: dateTime, endTime: dateTime },
+      inputSchema: { placeId: z.string(), startTime: dateTime, endTime: dateTime, travelMode: travelMode.optional() },
     },
-    runWith((args: { placeId: string; startTime: string; endTime: string }) =>
+    runWith((args: Record<string, unknown>) =>
       M.createScheduledActivity(null, args, ctx),
     ),
   );
@@ -211,6 +217,7 @@ export function registerTools(server: McpServer, user: AuthUser) {
         placeId: z.string().optional(),
         startTime: dateTime.optional(),
         endTime: dateTime.optional(),
+        travelMode: travelMode.nullable().optional().describe('How the user gets here from the previous stop; null goes back to the default'),
       },
     },
     runWith(({ activityId, ...rest }: { activityId: string; [k: string]: unknown }) =>

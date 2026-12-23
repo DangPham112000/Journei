@@ -96,6 +96,7 @@ export type MutationCreateScheduledActivityArgs = {
   endTime: Scalars['String']['input'];
   placeId: Scalars['ID']['input'];
   startTime: Scalars['String']['input'];
+  travelMode?: InputMaybe<TravelMode>;
 };
 
 
@@ -146,6 +147,7 @@ export type MutationUpdateScheduledActivityArgs = {
   id: Scalars['ID']['input'];
   placeId?: InputMaybe<Scalars['ID']['input']>;
   startTime?: InputMaybe<Scalars['String']['input']>;
+  travelMode?: InputMaybe<TravelMode>;
 };
 
 export type Place = {
@@ -252,7 +254,16 @@ export type ScheduledActivity = {
   id: Scalars['ID']['output'];
   place: Place;
   startTime: Scalars['String']['output'];
+  /** How the traveller gets here from the previous stop. Null: walking when it is near, else driving. */
+  travelMode?: Maybe<TravelMode>;
 };
+
+export enum TravelMode {
+  Driving = 'DRIVING',
+  Flight = 'FLIGHT',
+  Train = 'TRAIN',
+  Walking = 'WALKING'
+}
 
 /** A user from the shared core.users. `id` is the Clerk user id. */
 export type User = {
@@ -351,6 +362,7 @@ export type ResolversTypes = {
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
   ScheduledActivity: ResolverTypeWrapper<ScheduledActivity>;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
+  TravelMode: TravelMode;
   User: ResolverTypeWrapper<User>;
 };
 
@@ -464,6 +476,7 @@ export type ScheduledActivityResolvers<ContextType = any, ParentType extends Res
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   place?: Resolver<ResolversTypes['Place'], ParentType, ContextType>;
   startTime?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  travelMode?: Resolver<Maybe<ResolversTypes['TravelMode']>, ParentType, ContextType>;
 };
 
 export type UserResolvers<ContextType = any, ParentType extends ResolversParentTypes['User'] = ResolversParentTypes['User']> = {

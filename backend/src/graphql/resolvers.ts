@@ -287,6 +287,7 @@ export const resolvers = {
         placeId: args.placeId,
         startTime: args.startTime,
         endTime: args.endTime,
+        travelMode: args.travelMode ?? null,
       });
       await syncActivity(activity._id, sessionToken(context));
 
@@ -318,6 +319,7 @@ export const resolvers = {
 
       if (args.startTime) activity.startTime = args.startTime;
       if (args.endTime) activity.endTime = args.endTime;
+      if (args.travelMode !== undefined) activity.travelMode = args.travelMode;
 
       await activity.save();
       await syncActivity(activity._id, sessionToken(context));

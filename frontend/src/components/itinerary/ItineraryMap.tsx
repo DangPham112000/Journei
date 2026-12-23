@@ -1,7 +1,13 @@
 import { useEffect, useMemo } from 'react';
 import { AdvancedMarker, Map as GoogleMap, Polyline, useMap } from '@vis.gl/react-google-maps';
 import { cn } from '@/lib/utils';
-import type { ItineraryDay, LatLng, PlanPlace, Stop } from '@/lib/itinerary';
+import {
+  overnightMoves,
+  type ItineraryDay,
+  type LatLng,
+  type PlanPlace,
+  type Stop,
+} from '@/lib/itinerary';
 import type { LegRoutes } from '@/lib/useLegRoutes';
 
 interface ItineraryMapProps {
@@ -171,6 +177,24 @@ export function ItineraryMap({
         points={openPoints.length > 0 ? openPoints : allPoints}
         active={activeLocation ? { lat: activeLocation.lat, lng: activeLocation.lng } : null}
       />
+
+      {!openDay &&
+        overnightMoves(days).map(({ key, from, to }) => (
+          <Polyline
+            key={key}
+            path={[from, to]}
+            strokeOpacity={0}
+            zIndex={1}
+            clickable={false}
+            icons={[
+              {
+                icon: { path: DASH, strokeColor: '#4b5563', strokeOpacity: 0.7, strokeWeight: 2, scale: 1.5 },
+                offset: '0',
+                repeat: '10px',
+              },
+            ]}
+          />
+        ))}
 
       {days.map((day) => (
         <DayRoute

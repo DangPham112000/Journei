@@ -59,11 +59,20 @@ type Place {
   location: PlaceLocation
 }
 
+enum TravelMode {
+  WALKING
+  DRIVING
+  TRAIN
+  FLIGHT
+}
+
 type ScheduledActivity {
   id: ID!
   place: Place!
   startTime: String!
   endTime: String!
+  "How the traveller gets here from the previous stop. Null: walking when it is near, else driving."
+  travelMode: TravelMode
   "The activity's event in Event Manager, or null when it is not on the calendar."
   calendarEvent: CalendarEventLink
   """
@@ -167,6 +176,7 @@ type Mutation {
     placeId: ID!
     startTime: String!
     endTime: String!
+    travelMode: TravelMode
   ): ScheduledActivity!
 
   updateScheduledActivity(
@@ -174,6 +184,8 @@ type Mutation {
     placeId: ID
     startTime: String
     endTime: String
+    "Pass null to go back to the default."
+    travelMode: TravelMode
   ): ScheduledActivity!
 
   deleteScheduledActivity(id: ID!): Boolean!

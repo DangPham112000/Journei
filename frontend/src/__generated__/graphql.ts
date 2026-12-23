@@ -12,6 +12,12 @@ export type PlaceLocationInput = {
   lng: number;
 };
 
+export type TravelMode =
+  | 'DRIVING'
+  | 'FLIGHT'
+  | 'TRAIN'
+  | 'WALKING';
+
 export type GetHelloQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -91,7 +97,7 @@ export type GetScheduledActivitiesForPlanQueryVariables = Exact<{
 }>;
 
 
-export type GetScheduledActivitiesForPlanQuery = { scheduledActivitiesForPlan: Array<{ id: string, startTime: string, endTime: string, calendarEvent: { id: string, url: string } | null, calendarConflicts: Array<{ id: string, title: string, startTime: string, endTime: string, url: string }>, place: { id: string, name: string, category: { name: string }, destination: { name: string } } }> };
+export type GetScheduledActivitiesForPlanQuery = { scheduledActivitiesForPlan: Array<{ id: string, startTime: string, endTime: string, travelMode: TravelMode | null, calendarEvent: { id: string, url: string } | null, calendarConflicts: Array<{ id: string, title: string, startTime: string, endTime: string, url: string }>, place: { id: string, name: string, category: { name: string }, destination: { name: string } } }> };
 
 export type CreateScheduledActivityMutationVariables = Exact<{
   placeId: string | number;
@@ -148,6 +154,14 @@ export type UpdateScheduledActivityMutationVariables = Exact<{
 
 
 export type UpdateScheduledActivityMutation = { updateScheduledActivity: { id: string, startTime: string, endTime: string, place: { id: string, name: string } } };
+
+export type SetTravelModeMutationVariables = Exact<{
+  id: string | number;
+  travelMode?: TravelMode | null | undefined;
+}>;
+
+
+export type SetTravelModeMutation = { updateScheduledActivity: { id: string, travelMode: TravelMode | null } };
 
 export type CalendarEventFieldsFragment = { id: string, title: string, startTime: string, endTime: string, url: string };
 
@@ -664,6 +678,7 @@ export const GetScheduledActivitiesForPlanDocument = gql`
     id
     startTime
     endTime
+    travelMode
     calendarEvent {
       id
       url
@@ -983,6 +998,41 @@ export function useUpdateScheduledActivityMutation(baseOptions?: Apollo.Mutation
 export type UpdateScheduledActivityMutationHookResult = ReturnType<typeof useUpdateScheduledActivityMutation>;
 export type UpdateScheduledActivityMutationResult = Apollo.MutationResult<UpdateScheduledActivityMutation>;
 export type UpdateScheduledActivityMutationOptions = Apollo.BaseMutationOptions<UpdateScheduledActivityMutation, UpdateScheduledActivityMutationVariables>;
+export const SetTravelModeDocument = gql`
+    mutation SetTravelMode($id: ID!, $travelMode: TravelMode) {
+  updateScheduledActivity(id: $id, travelMode: $travelMode) {
+    id
+    travelMode
+  }
+}
+    `;
+export type SetTravelModeMutationFn = Apollo.MutationFunction<SetTravelModeMutation, SetTravelModeMutationVariables>;
+
+/**
+ * __useSetTravelModeMutation__
+ *
+ * To run a mutation, you first call `useSetTravelModeMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useSetTravelModeMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [setTravelModeMutation, { data, loading, error }] = useSetTravelModeMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      travelMode: // value for 'travelMode'
+ *   },
+ * });
+ */
+export function useSetTravelModeMutation(baseOptions?: Apollo.MutationHookOptions<SetTravelModeMutation, SetTravelModeMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<SetTravelModeMutation, SetTravelModeMutationVariables>(SetTravelModeDocument, options);
+      }
+export type SetTravelModeMutationHookResult = ReturnType<typeof useSetTravelModeMutation>;
+export type SetTravelModeMutationResult = Apollo.MutationResult<SetTravelModeMutation>;
+export type SetTravelModeMutationOptions = Apollo.BaseMutationOptions<SetTravelModeMutation, SetTravelModeMutationVariables>;
 export const GetCalendarConflictsDocument = gql`
     query GetCalendarConflicts($startTime: String!, $endTime: String!, $excludeActivityId: ID) {
   calendarConflicts(

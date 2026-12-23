@@ -15,7 +15,7 @@ export type LegRoutes = Record<string, LegRoute | null>;
 const requests = new Map<string, Promise<LegRoute | null>>();
 
 async function fetchRoute(library: google.maps.RoutesLibrary, leg: Leg): Promise<LegRoute | null> {
-  if (leg.mode === 'FAR') return null;
+  if (leg.mode !== 'WALKING' && leg.mode !== 'DRIVING') return null;
   try {
     const { routes } = await library.Route.computeRoutes({
       origin: leg.from,

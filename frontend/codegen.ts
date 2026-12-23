@@ -6,7 +6,9 @@ const config: CodegenConfig = {
   documents: "src/**/*.gql",
   generates: {
     "src/__generated__/graphql.ts": {
-      plugins: ["typescript", "typescript-operations", "typescript-react-apollo"]
+      // typescript-operations also emits the input types the operations use, so the "typescript"
+      // plugin would declare them twice.
+      plugins: ["typescript-operations", "typescript-react-apollo"]
     }
   }
 };

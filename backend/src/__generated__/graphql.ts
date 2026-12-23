@@ -75,6 +75,7 @@ export type MutationCreateDestinationArgs = {
 export type MutationCreatePlaceArgs = {
   categoryId: Scalars['ID']['input'];
   destinationId: Scalars['ID']['input'];
+  location?: InputMaybe<PlaceLocationInput>;
   name: Scalars['String']['input'];
   notes?: InputMaybe<Scalars['String']['input']>;
   planId: Scalars['ID']['input'];
@@ -122,6 +123,7 @@ export type MutationSetPlanCalendarSyncArgs = {
 export type MutationUpdatePlaceArgs = {
   categoryId?: InputMaybe<Scalars['ID']['input']>;
   id: Scalars['ID']['input'];
+  location?: InputMaybe<PlaceLocationInput>;
   name?: InputMaybe<Scalars['String']['input']>;
   notes?: InputMaybe<Scalars['String']['input']>;
   priceRange?: InputMaybe<Scalars['String']['input']>;
@@ -151,12 +153,31 @@ export type Place = {
   category: Category;
   destination: Destination;
   id: Scalars['ID']['output'];
+  /** Null until the place has been found on the map. */
+  location?: Maybe<PlaceLocation>;
   name: Scalars['String']['output'];
   notes?: Maybe<Scalars['String']['output']>;
   planId: Scalars['ID']['output'];
   priceRange?: Maybe<Scalars['String']['output']>;
   reviewLinks: Array<Scalars['String']['output']>;
   visitStatus: Scalars['String']['output'];
+};
+
+/** Where a place is on the map. */
+export type PlaceLocation = {
+  __typename?: 'PlaceLocation';
+  address?: Maybe<Scalars['String']['output']>;
+  /** Google Maps place id, when the location came from a Google search. */
+  googlePlaceId?: Maybe<Scalars['String']['output']>;
+  lat: Scalars['Float']['output'];
+  lng: Scalars['Float']['output'];
+};
+
+export type PlaceLocationInput = {
+  address?: InputMaybe<Scalars['String']['input']>;
+  googlePlaceId?: InputMaybe<Scalars['String']['input']>;
+  lat: Scalars['Float']['input'];
+  lng: Scalars['Float']['input'];
 };
 
 export type Plan = {
@@ -320,9 +341,12 @@ export type ResolversTypes = {
   CalendarEventLink: ResolverTypeWrapper<CalendarEventLink>;
   Category: ResolverTypeWrapper<Category>;
   Destination: ResolverTypeWrapper<Destination>;
+  Float: ResolverTypeWrapper<Scalars['Float']['output']>;
   ID: ResolverTypeWrapper<Scalars['ID']['output']>;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
   Place: ResolverTypeWrapper<Place>;
+  PlaceLocation: ResolverTypeWrapper<PlaceLocation>;
+  PlaceLocationInput: PlaceLocationInput;
   Plan: ResolverTypeWrapper<Plan>;
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
   ScheduledActivity: ResolverTypeWrapper<ScheduledActivity>;
@@ -337,9 +361,12 @@ export type ResolversParentTypes = {
   CalendarEventLink: CalendarEventLink;
   Category: Category;
   Destination: Destination;
+  Float: Scalars['Float']['output'];
   ID: Scalars['ID']['output'];
   Mutation: Record<PropertyKey, never>;
   Place: Place;
+  PlaceLocation: PlaceLocation;
+  PlaceLocationInput: PlaceLocationInput;
   Plan: Plan;
   Query: Record<PropertyKey, never>;
   ScheduledActivity: ScheduledActivity;
@@ -390,12 +417,20 @@ export type PlaceResolvers<ContextType = any, ParentType extends ResolversParent
   category?: Resolver<ResolversTypes['Category'], ParentType, ContextType>;
   destination?: Resolver<ResolversTypes['Destination'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  location?: Resolver<Maybe<ResolversTypes['PlaceLocation']>, ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   planId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   priceRange?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   reviewLinks?: Resolver<Array<ResolversTypes['String']>, ParentType, ContextType>;
   visitStatus?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
+export type PlaceLocationResolvers<ContextType = any, ParentType extends ResolversParentTypes['PlaceLocation'] = ResolversParentTypes['PlaceLocation']> = {
+  address?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  googlePlaceId?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  lat?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  lng?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
 };
 
 export type PlanResolvers<ContextType = any, ParentType extends ResolversParentTypes['Plan'] = ResolversParentTypes['Plan']> = {
@@ -445,6 +480,7 @@ export type Resolvers<ContextType = any> = {
   Destination?: DestinationResolvers<ContextType>;
   Mutation?: MutationResolvers<ContextType>;
   Place?: PlaceResolvers<ContextType>;
+  PlaceLocation?: PlaceLocationResolvers<ContextType>;
   Plan?: PlanResolvers<ContextType>;
   Query?: QueryResolvers<ContextType>;
   ScheduledActivity?: ScheduledActivityResolvers<ContextType>;

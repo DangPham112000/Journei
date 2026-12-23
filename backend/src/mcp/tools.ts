@@ -12,6 +12,17 @@ const M: Record<string, any> = resolvers.Mutation;
 
 const dateTime = z.string().describe('ISO 8601 date-time, e.g. 2026-12-24T09:00:00+07:00');
 
+const location = z
+  .object({
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+    address: z.string().optional(),
+    googlePlaceId: z.string().optional().describe('Google Maps place id, if known'),
+  })
+  .describe(
+    'Coordinates (WGS 84), so the place and the route to it appear on the trip map. Look them up; leave out if unsure, and the user can find the place on the map in the app.',
+  );
+
 const toResult = (data: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
 });
@@ -154,6 +165,7 @@ export function registerTools(server: McpServer, user: AuthUser) {
         priceRange: z.string().optional(),
         reviewLinks: z.array(z.string()).optional(),
         notes: z.string().optional(),
+        location: location.optional(),
       },
     },
     runWith((args: Record<string, unknown>) => M.createPlace(null, args, ctx)),
@@ -171,6 +183,7 @@ export function registerTools(server: McpServer, user: AuthUser) {
         reviewLinks: z.array(z.string()).optional().describe('Replaces the whole list'),
         notes: z.string().optional(),
         visitStatus: z.enum(['PLANNED', 'VISITED']).optional(),
+        location: location.nullable().optional().describe('Where the place is on the trip map; null removes it'),
       },
     },
     runWith(({ placeId, ...rest }: { placeId: string; [k: string]: unknown }) =>

@@ -29,6 +29,22 @@ type Plan {
   calendarSync: Boolean!
 }
 
+"Where a place is on the map."
+type PlaceLocation {
+  lat: Float!
+  lng: Float!
+  address: String
+  "Google Maps place id, when the location came from a Google search."
+  googlePlaceId: String
+}
+
+input PlaceLocationInput {
+  lat: Float!
+  lng: Float!
+  address: String
+  googlePlaceId: String
+}
+
 type Place {
   id: ID!
   name: String!
@@ -39,6 +55,8 @@ type Place {
   reviewLinks: [String!]!
   notes: String
   visitStatus: String!
+  "Null until the place has been found on the map."
+  location: PlaceLocation
 }
 
 type ScheduledActivity {
@@ -128,6 +146,7 @@ type Mutation {
     priceRange: String
     reviewLinks: [String!]
     notes: String
+    location: PlaceLocationInput
   ): Place!
 
   updatePlace(
@@ -138,6 +157,8 @@ type Mutation {
     reviewLinks: [String!]
     notes: String
     visitStatus: String
+    "Pass null to remove the location."
+    location: PlaceLocationInput
   ): Place!
 
   deletePlace(id: ID!): Boolean!

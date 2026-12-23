@@ -3,6 +3,14 @@ import { IPlan } from './Plan';
 import { IDestination } from './Destination';
 import { ICategory } from './Category';
 
+/** Where the place is on the map (DAN-67). */
+export interface IPlaceLocation {
+  lat: number;
+  lng: number;
+  address?: string | null;
+  googlePlaceId?: string | null;
+}
+
 export interface IPlace extends Document {
   name: string;
   planId: mongoose.Types.ObjectId | IPlan;
@@ -12,6 +20,7 @@ export interface IPlace extends Document {
   reviewLinks: string[];
   notes?: string;
   visitStatus: 'PLANNED' | 'VISITED';
+  location?: IPlaceLocation | null;
 }
 
 const PlaceSchema: Schema = new Schema({
@@ -23,6 +32,18 @@ const PlaceSchema: Schema = new Schema({
   reviewLinks: [{ type: String }],
   notes: { type: String },
   visitStatus: { type: String, enum: ['PLANNED', 'VISITED'], default: 'PLANNED' },
+  location: {
+    type: new Schema(
+      {
+        lat: { type: Number, required: true, min: -90, max: 90 },
+        lng: { type: Number, required: true, min: -180, max: 180 },
+        address: { type: String },
+        googlePlaceId: { type: String },
+      },
+      { _id: false },
+    ),
+    default: null,
+  },
 }, { timestamps: true });
 
 export const Place = mongoose.model<IPlace>('Place', PlaceSchema);

@@ -66,6 +66,13 @@ mutation DeletePlan($id: ID!) {
   deletePlan(id: $id)
 }
 
+fragment PlaceLocationFields on PlaceLocation {
+  lat
+  lng
+  address
+  googlePlaceId
+}
+
 query GetPlacesForPlan($planId: ID!) {
   placesForPlan(planId: $planId) {
     id
@@ -74,6 +81,9 @@ query GetPlacesForPlan($planId: ID!) {
     reviewLinks
     notes
     visitStatus
+    location {
+      ...PlaceLocationFields
+    }
     destination {
       id
       name
@@ -92,6 +102,9 @@ query GetRecommendedPlaces($destinationId: ID!) {
     priceRange
     reviewLinks
     notes
+    location {
+      ...PlaceLocationFields
+    }
     category {
       id
       name
@@ -107,6 +120,7 @@ mutation CreatePlace(
   $priceRange: String
   $reviewLinks: [String!]
   $notes: String
+  $location: PlaceLocationInput
 ) {
   createPlace(
     name: $name
@@ -116,6 +130,7 @@ mutation CreatePlace(
     priceRange: $priceRange
     reviewLinks: $reviewLinks
     notes: $notes
+    location: $location
   ) {
     id
     name
@@ -167,6 +182,15 @@ mutation UpdatePlaceVisitStatus($id: ID!, $visitStatus: String!) {
   updatePlace(id: $id, visitStatus: $visitStatus) {
     id
     visitStatus
+  }
+}
+
+mutation SetPlaceLocation($id: ID!, $location: PlaceLocationInput) {
+  updatePlace(id: $id, location: $location) {
+    id
+    location {
+      ...PlaceLocationFields
+    }
   }
 }
 

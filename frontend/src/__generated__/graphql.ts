@@ -4,247 +4,12 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import { gql } from '@apollo/client';
 import * as Apollo from '@apollo/client';
-export type Maybe<T> = T | null;
-export type InputMaybe<T> = Maybe<T>;
 const defaultOptions = {} as const;
-/** All built-in and custom scalars, mapped to their actual values */
-export type Scalars = {
-  ID: { input: string; output: string; }
-  String: { input: string; output: string; }
-  Boolean: { input: boolean; output: boolean; }
-  Int: { input: number; output: number; }
-  Float: { input: number; output: number; }
-};
-
-/** An event in the user's Event Manager calendar. */
-export type CalendarEvent = {
-  __typename?: 'CalendarEvent';
-  endTime: Scalars['String']['output'];
-  id: Scalars['ID']['output'];
-  startTime: Scalars['String']['output'];
-  title: Scalars['String']['output'];
-  url: Scalars['String']['output'];
-};
-
-/** A reference to an event in another app of the ecosystem. Only the id is stored, never a copy. */
-export type CalendarEventLink = {
-  __typename?: 'CalendarEventLink';
-  app: Scalars['String']['output'];
-  id: Scalars['ID']['output'];
-  url: Scalars['String']['output'];
-};
-
-export type Category = {
-  __typename?: 'Category';
-  id: Scalars['ID']['output'];
-  name: Scalars['String']['output'];
-};
-
-export type Destination = {
-  __typename?: 'Destination';
-  id: Scalars['ID']['output'];
-  name: Scalars['String']['output'];
-};
-
-export type Mutation = {
-  __typename?: 'Mutation';
-  createCategory: Category;
-  createDestination: Destination;
-  createPlace: Place;
-  createPlan: Plan;
-  createScheduledActivity: ScheduledActivity;
-  deletePlace: Scalars['Boolean']['output'];
-  deletePlan: Scalars['Boolean']['output'];
-  deleteScheduledActivity: Scalars['Boolean']['output'];
-  /**
-   * Turn copying the plan's activities to the Event Manager calendar on or off. Turning it on (again)
-   * creates or updates every activity's event; turning it off deletes them.
-   */
-  setPlanCalendarSync: Plan;
-  updatePlace: Place;
-  updatePlan: Plan;
-  updateScheduledActivity: ScheduledActivity;
-};
-
-
-export type MutationCreateCategoryArgs = {
-  name: Scalars['String']['input'];
-};
-
-
-export type MutationCreateDestinationArgs = {
-  name: Scalars['String']['input'];
-};
-
-
-export type MutationCreatePlaceArgs = {
-  categoryId: Scalars['ID']['input'];
-  destinationId: Scalars['ID']['input'];
-  name: Scalars['String']['input'];
-  notes?: InputMaybe<Scalars['String']['input']>;
-  planId: Scalars['ID']['input'];
-  priceRange?: InputMaybe<Scalars['String']['input']>;
-  reviewLinks?: InputMaybe<Array<Scalars['String']['input']>>;
-};
-
-
-export type MutationCreatePlanArgs = {
-  destinationIds: Array<Scalars['ID']['input']>;
-  endDate: Scalars['String']['input'];
-  startDate: Scalars['String']['input'];
-  title: Scalars['String']['input'];
-};
-
-
-export type MutationCreateScheduledActivityArgs = {
-  endTime: Scalars['String']['input'];
-  placeId: Scalars['ID']['input'];
-  startTime: Scalars['String']['input'];
-};
-
-
-export type MutationDeletePlaceArgs = {
-  id: Scalars['ID']['input'];
-};
-
-
-export type MutationDeletePlanArgs = {
-  id: Scalars['ID']['input'];
-};
-
-
-export type MutationDeleteScheduledActivityArgs = {
-  id: Scalars['ID']['input'];
-};
-
-
-export type MutationSetPlanCalendarSyncArgs = {
-  enabled: Scalars['Boolean']['input'];
-  planId: Scalars['ID']['input'];
-};
-
-
-export type MutationUpdatePlaceArgs = {
-  categoryId?: InputMaybe<Scalars['ID']['input']>;
-  id: Scalars['ID']['input'];
-  name?: InputMaybe<Scalars['String']['input']>;
-  notes?: InputMaybe<Scalars['String']['input']>;
-  priceRange?: InputMaybe<Scalars['String']['input']>;
-  reviewLinks?: InputMaybe<Array<Scalars['String']['input']>>;
-  visitStatus?: InputMaybe<Scalars['String']['input']>;
-};
-
-
-export type MutationUpdatePlanArgs = {
-  destinationIds?: InputMaybe<Array<Scalars['ID']['input']>>;
-  endDate?: InputMaybe<Scalars['String']['input']>;
-  id: Scalars['ID']['input'];
-  startDate?: InputMaybe<Scalars['String']['input']>;
-  title?: InputMaybe<Scalars['String']['input']>;
-};
-
-
-export type MutationUpdateScheduledActivityArgs = {
-  endTime?: InputMaybe<Scalars['String']['input']>;
-  id: Scalars['ID']['input'];
-  placeId?: InputMaybe<Scalars['ID']['input']>;
-  startTime?: InputMaybe<Scalars['String']['input']>;
-};
-
-export type Place = {
-  __typename?: 'Place';
-  category: Category;
-  destination: Destination;
-  id: Scalars['ID']['output'];
-  name: Scalars['String']['output'];
-  notes?: Maybe<Scalars['String']['output']>;
-  planId: Scalars['ID']['output'];
-  priceRange?: Maybe<Scalars['String']['output']>;
-  reviewLinks: Array<Scalars['String']['output']>;
-  visitStatus: Scalars['String']['output'];
-};
-
-export type Plan = {
-  __typename?: 'Plan';
-  /** Whether the plan's activities are copied to the owner's Event Manager calendar. */
-  calendarSync: Scalars['Boolean']['output'];
-  destinations: Array<Destination>;
-  endDate: Scalars['String']['output'];
-  googleEventId?: Maybe<Scalars['String']['output']>;
-  id: Scalars['ID']['output'];
-  startDate: Scalars['String']['output'];
-  title: Scalars['String']['output'];
-  /** Clerk user id of the owner. */
-  userId: Scalars['ID']['output'];
-};
-
-export type Query = {
-  __typename?: 'Query';
-  /**
-   * The user's joined Event Manager events overlapping a time range, skipping the event of
-   * excludeActivityId (the activity being moved). Empty when Event Manager cannot be reached.
-   */
-  calendarConflicts: Array<CalendarEvent>;
-  categories: Array<Category>;
-  destinations: Array<Destination>;
-  hello: Scalars['String']['output'];
-  me?: Maybe<User>;
-  myPlans: Array<Plan>;
-  placesForPlan: Array<Place>;
-  plan?: Maybe<Plan>;
-  recommendedPlaces: Array<Place>;
-  scheduledActivitiesForPlan: Array<ScheduledActivity>;
-};
-
-
-export type QueryCalendarConflictsArgs = {
-  endTime: Scalars['String']['input'];
-  excludeActivityId?: InputMaybe<Scalars['ID']['input']>;
-  startTime: Scalars['String']['input'];
-};
-
-
-export type QueryPlacesForPlanArgs = {
-  planId: Scalars['ID']['input'];
-};
-
-
-export type QueryPlanArgs = {
-  id: Scalars['ID']['input'];
-};
-
-
-export type QueryRecommendedPlacesArgs = {
-  destinationId: Scalars['ID']['input'];
-};
-
-
-export type QueryScheduledActivitiesForPlanArgs = {
-  planId: Scalars['ID']['input'];
-};
-
-export type ScheduledActivity = {
-  __typename?: 'ScheduledActivity';
-  /**
-   * The user's joined Event Manager events that overlap this activity, other than its own event.
-   * Empty when Event Manager cannot be reached.
-   */
-  calendarConflicts: Array<CalendarEvent>;
-  /** The activity's event in Event Manager, or null when it is not on the calendar. */
-  calendarEvent?: Maybe<CalendarEventLink>;
-  endTime: Scalars['String']['output'];
-  id: Scalars['ID']['output'];
-  place: Place;
-  startTime: Scalars['String']['output'];
-};
-
-/** A user from the shared core.users. `id` is the Clerk user id. */
-export type User = {
-  __typename?: 'User';
-  avatar?: Maybe<Scalars['String']['output']>;
-  email: Scalars['String']['output'];
-  id: Scalars['ID']['output'];
-  name: Scalars['String']['output'];
+export type PlaceLocationInput = {
+  address?: string | null | undefined;
+  googlePlaceId?: string | null | undefined;
+  lat: number;
+  lng: number;
 };
 
 export type GetHelloQueryVariables = Exact<{ [key: string]: never; }>;
@@ -291,19 +56,21 @@ export type DeletePlanMutationVariables = Exact<{
 
 export type DeletePlanMutation = { deletePlan: boolean };
 
+export type PlaceLocationFieldsFragment = { lat: number, lng: number, address: string | null, googlePlaceId: string | null };
+
 export type GetPlacesForPlanQueryVariables = Exact<{
   planId: string | number;
 }>;
 
 
-export type GetPlacesForPlanQuery = { placesForPlan: Array<{ id: string, name: string, priceRange: string | null, reviewLinks: Array<string>, notes: string | null, visitStatus: string, destination: { id: string, name: string }, category: { id: string, name: string } }> };
+export type GetPlacesForPlanQuery = { placesForPlan: Array<{ id: string, name: string, priceRange: string | null, reviewLinks: Array<string>, notes: string | null, visitStatus: string, location: { lat: number, lng: number, address: string | null, googlePlaceId: string | null } | null, destination: { id: string, name: string }, category: { id: string, name: string } }> };
 
 export type GetRecommendedPlacesQueryVariables = Exact<{
   destinationId: string | number;
 }>;
 
 
-export type GetRecommendedPlacesQuery = { recommendedPlaces: Array<{ id: string, name: string, priceRange: string | null, reviewLinks: Array<string>, notes: string | null, category: { id: string, name: string } }> };
+export type GetRecommendedPlacesQuery = { recommendedPlaces: Array<{ id: string, name: string, priceRange: string | null, reviewLinks: Array<string>, notes: string | null, location: { lat: number, lng: number, address: string | null, googlePlaceId: string | null } | null, category: { id: string, name: string } }> };
 
 export type CreatePlaceMutationVariables = Exact<{
   name: string;
@@ -313,6 +80,7 @@ export type CreatePlaceMutationVariables = Exact<{
   priceRange?: string | null | undefined;
   reviewLinks?: Array<string> | string | null | undefined;
   notes?: string | null | undefined;
+  location?: PlaceLocationInput | null | undefined;
 }>;
 
 
@@ -348,6 +116,14 @@ export type UpdatePlaceVisitStatusMutationVariables = Exact<{
 
 
 export type UpdatePlaceVisitStatusMutation = { updatePlace: { id: string, visitStatus: string } };
+
+export type SetPlaceLocationMutationVariables = Exact<{
+  id: string | number;
+  location?: PlaceLocationInput | null | undefined;
+}>;
+
+
+export type SetPlaceLocationMutation = { updatePlace: { id: string, location: { lat: number, lng: number, address: string | null, googlePlaceId: string | null } | null } };
 
 export type CreateCategoryMutationVariables = Exact<{
   name: string;
@@ -397,6 +173,14 @@ export type MeQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type MeQuery = { me: { id: string, name: string, email: string, avatar: string | null } | null };
 
+export const PlaceLocationFieldsFragmentDoc = gql`
+    fragment PlaceLocationFields on PlaceLocation {
+  lat
+  lng
+  address
+  googlePlaceId
+}
+    `;
 export const CalendarEventFieldsFragmentDoc = gql`
     fragment CalendarEventFields on CalendarEvent {
   id
@@ -720,6 +504,9 @@ export const GetPlacesForPlanDocument = gql`
     reviewLinks
     notes
     visitStatus
+    location {
+      ...PlaceLocationFields
+    }
     destination {
       id
       name
@@ -730,7 +517,7 @@ export const GetPlacesForPlanDocument = gql`
     }
   }
 }
-    `;
+    ${PlaceLocationFieldsFragmentDoc}`;
 
 /**
  * __useGetPlacesForPlanQuery__
@@ -775,13 +562,16 @@ export const GetRecommendedPlacesDocument = gql`
     priceRange
     reviewLinks
     notes
+    location {
+      ...PlaceLocationFields
+    }
     category {
       id
       name
     }
   }
 }
-    `;
+    ${PlaceLocationFieldsFragmentDoc}`;
 
 /**
  * __useGetRecommendedPlacesQuery__
@@ -819,7 +609,7 @@ export type GetRecommendedPlacesLazyQueryHookResult = ReturnType<typeof useGetRe
 export type GetRecommendedPlacesSuspenseQueryHookResult = ReturnType<typeof useGetRecommendedPlacesSuspenseQuery>;
 export type GetRecommendedPlacesQueryResult = Apollo.QueryResult<GetRecommendedPlacesQuery, GetRecommendedPlacesQueryVariables>;
 export const CreatePlaceDocument = gql`
-    mutation CreatePlace($name: String!, $planId: ID!, $destinationId: ID!, $categoryId: ID!, $priceRange: String, $reviewLinks: [String!], $notes: String) {
+    mutation CreatePlace($name: String!, $planId: ID!, $destinationId: ID!, $categoryId: ID!, $priceRange: String, $reviewLinks: [String!], $notes: String, $location: PlaceLocationInput) {
   createPlace(
     name: $name
     planId: $planId
@@ -828,6 +618,7 @@ export const CreatePlaceDocument = gql`
     priceRange: $priceRange
     reviewLinks: $reviewLinks
     notes: $notes
+    location: $location
   ) {
     id
     name
@@ -856,6 +647,7 @@ export type CreatePlaceMutationFn = Apollo.MutationFunction<CreatePlaceMutation,
  *      priceRange: // value for 'priceRange'
  *      reviewLinks: // value for 'reviewLinks'
  *      notes: // value for 'notes'
+ *      location: // value for 'location'
  *   },
  * });
  */
@@ -1039,6 +831,43 @@ export function useUpdatePlaceVisitStatusMutation(baseOptions?: Apollo.MutationH
 export type UpdatePlaceVisitStatusMutationHookResult = ReturnType<typeof useUpdatePlaceVisitStatusMutation>;
 export type UpdatePlaceVisitStatusMutationResult = Apollo.MutationResult<UpdatePlaceVisitStatusMutation>;
 export type UpdatePlaceVisitStatusMutationOptions = Apollo.BaseMutationOptions<UpdatePlaceVisitStatusMutation, UpdatePlaceVisitStatusMutationVariables>;
+export const SetPlaceLocationDocument = gql`
+    mutation SetPlaceLocation($id: ID!, $location: PlaceLocationInput) {
+  updatePlace(id: $id, location: $location) {
+    id
+    location {
+      ...PlaceLocationFields
+    }
+  }
+}
+    ${PlaceLocationFieldsFragmentDoc}`;
+export type SetPlaceLocationMutationFn = Apollo.MutationFunction<SetPlaceLocationMutation, SetPlaceLocationMutationVariables>;
+
+/**
+ * __useSetPlaceLocationMutation__
+ *
+ * To run a mutation, you first call `useSetPlaceLocationMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useSetPlaceLocationMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [setPlaceLocationMutation, { data, loading, error }] = useSetPlaceLocationMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      location: // value for 'location'
+ *   },
+ * });
+ */
+export function useSetPlaceLocationMutation(baseOptions?: Apollo.MutationHookOptions<SetPlaceLocationMutation, SetPlaceLocationMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<SetPlaceLocationMutation, SetPlaceLocationMutationVariables>(SetPlaceLocationDocument, options);
+      }
+export type SetPlaceLocationMutationHookResult = ReturnType<typeof useSetPlaceLocationMutation>;
+export type SetPlaceLocationMutationResult = Apollo.MutationResult<SetPlaceLocationMutation>;
+export type SetPlaceLocationMutationOptions = Apollo.BaseMutationOptions<SetPlaceLocationMutation, SetPlaceLocationMutationVariables>;
 export const CreateCategoryDocument = gql`
     mutation CreateCategory($name: String!) {
   createCategory(name: $name) {

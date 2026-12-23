@@ -230,7 +230,8 @@ export const resolvers = {
         priceRange: args.priceRange,
         reviewLinks: args.reviewLinks || [],
         notes: args.notes,
-        visitStatus: 'PLANNED'
+        visitStatus: 'PLANNED',
+        location: args.location ?? null,
       });
 
       return await Place.findById(place._id)
@@ -250,6 +251,7 @@ export const resolvers = {
       if (args.reviewLinks !== undefined) place.reviewLinks = args.reviewLinks;
       if (args.notes !== undefined) place.notes = args.notes;
       if (args.visitStatus !== undefined) place.visitStatus = args.visitStatus;
+      if (args.location !== undefined) place.location = args.location;
       const nameChanged = place.isModified('name');
 
       await place.save();

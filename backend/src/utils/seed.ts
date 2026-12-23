@@ -43,6 +43,7 @@ export const seedMockData = async () => {
     reviewLinks: ['https://example.com/review1'],
     notes: 'Beautiful French colonial architecture',
     visitStatus: 'PLANNED',
+    location: { lat: 11.9365, lng: 108.4419, address: '2 Trần Phú, Đà Lạt' },
   });
 
   const place2 = await Place.create({
@@ -54,14 +55,39 @@ export const seedMockData = async () => {
     reviewLinks: [],
     notes: 'Must try the bánh mì',
     visitStatus: 'VISITED',
+    location: { lat: 11.9427, lng: 108.4353, address: '15-19 Ba Tháng Hai, Đà Lạt' },
   });
 
-  // Create scheduled activity
-  await ScheduledActivity.create({
-    placeId: place2._id,
-    startTime: new Date(now.getTime() + 25 * 60 * 60 * 1000),
-    endTime: new Date(now.getTime() + 26 * 60 * 60 * 1000),
-  });
+  const seedPlace = (name: string, categoryId: unknown, lat?: number, lng?: number) =>
+    Place.create({
+      name,
+      planId: plan1._id,
+      destinationId: destDalat._id,
+      categoryId,
+      reviewLinks: [],
+      location: lat !== undefined && lng !== undefined ? { lat, lng } : null,
+    });
+  const lake = await seedPlace('Xuan Huong Lake', catSightseeing._id, 11.9416, 108.4483);
+  const station = await seedPlace('Da Lat Railway Station', catSightseeing._id, 11.9416, 108.4544);
+  const pagoda = await seedPlace('Linh Phuoc Pagoda', catSightseeing._id, 11.9447, 108.4997);
+  const waterfall = await seedPlace('Datanla Waterfall', catEntertainment._id, 11.9021, 108.4498);
+  const lakeside = await seedPlace('Tuyen Lam Lake', catSightseeing._id, 11.8947, 108.4297);
+  // Not scheduled, and not on the map until it is found there.
+  await seedPlace('Night Market', catDining._id);
+
+  /** A visit on day 0..2 of the plan, in local time. */
+  const visit = async (place: { _id: unknown }, day: number, fromHour: number, toHour: number) => {
+    const at = (hour: number) =>
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1 + day, hour);
+    await ScheduledActivity.create({ placeId: place._id, startTime: at(fromHour), endTime: at(toHour) });
+  };
+  await visit(place2, 0, 8, 9);
+  await visit(lake, 0, 9, 11);
+  await visit(station, 0, 13, 14);
+  await visit(pagoda, 0, 15, 17);
+  await visit(place1, 0, 19, 20);
+  await visit(waterfall, 1, 9, 12);
+  await visit(lakeside, 1, 14, 17);
 
   console.log('Mock data seeded successfully.');
 

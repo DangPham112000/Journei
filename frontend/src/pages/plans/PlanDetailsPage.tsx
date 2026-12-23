@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { useGetPlanQuery, useGetPlacesForPlanQuery, useGetCategoriesQuery, useCreatePlaceMutation, useGetRecommendedPlacesLazyQuery, useGetScheduledActivitiesForPlanQuery, useCreateScheduledActivityMutation, useDeleteScheduledActivityMutation, useUpdatePlaceVisitStatusMutation, useUpdateScheduledActivityMutation, useSetPlanCalendarSyncMutation, useGetCalendarConflictsLazyQuery } from '../../__generated__/graphql';
-import type { CalendarEventFieldsFragment } from '../../__generated__/graphql';
+import { useGetPlanQuery, useGetPlacesForPlanQuery, useGetCategoriesQuery, useCreatePlaceMutation, useGetRecommendedPlacesLazyQuery, useGetScheduledActivitiesForPlanQuery, useCreateScheduledActivityMutation, useDeleteScheduledActivityMutation, useUpdatePlaceVisitStatusMutation, useUpdateScheduledActivityMutation, useSetPlanCalendarSyncMutation, useGetCalendarConflictsLazyQuery, useSetPlaceLocationMutation } from '../../__generated__/graphql';
+import type { CalendarEventFieldsFragment, PlaceLocationInput } from '../../__generated__/graphql';
 import ScheduleGrid from '../../components/ScheduleGrid';
 import { Loader2, Plus, ArrowLeft, ExternalLink, MapPin, CalendarCheck, CalendarPlus, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AddCategoryModal } from '../../components/AddCategoryModal';
+import { APIProvider } from '@vis.gl/react-google-maps';
+import { ItineraryView } from '../../components/itinerary/ItineraryView';
+import { usePlaceFinder } from '@/lib/usePlaceFinder';
 
 const formatRange = (start: string, end: string) =>
   `${new Date(start).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })} - ${new Date(end).toLocaleTimeString([], { timeStyle: 'short' })}`;
@@ -43,6 +46,14 @@ function ConflictList({ conflicts }: { conflicts: CalendarEventFieldsFragment[] 
 }
 
 export default function PlanDetailsPage() {
+  return (
+    <APIProvider apiKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? ''}>
+      <PlanDetails />
+    </APIProvider>
+  );
+}
+
+function PlanDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
@@ -66,6 +77,10 @@ export default function PlanDetailsPage() {
   const [priceRange, setPriceRange] = useState('');
   const [notes, setNotes] = useState('');
   const [reviewLinkInput, setReviewLinkInput] = useState('');
+  // Known when the place is copied from a recommendation; otherwise looked up after adding it.
+  const [recLocation, setRecLocation] = useState<{ name: string; location: PlaceLocationInput } | null>(null);
+  const [setPlaceLocation] = useSetPlaceLocationMutation();
+  const findPlaces = usePlaceFinder();
 
   // Scheduling State
   const [selectedTimeRange, setSelectedTimeRange] = useState<{start: Date, end: Date} | null>(null);
@@ -123,6 +138,7 @@ export default function PlanDetailsPage() {
     setPriceRange('');
     setNotes('');
     setReviewLinkInput('');
+    setRecLocation(null);
   };
 
   const handleDestChange = (destId: string) => {
@@ -134,8 +150,10 @@ export default function PlanDetailsPage() {
 
   const handleCreateSubmit = async () => {
     try {
-      await createPlace({
+      const location = recLocation?.name === name ? recLocation.location : null;
+      const { data: created } = await createPlace({
         variables: {
+          location,
           planId: plan.id,
           name,
           destinationId: selectedDestId,
@@ -147,6 +165,13 @@ export default function PlanDetailsPage() {
       });
       refetchPlaces();
       setAddModalOpen(false);
+      const destination = plan.destinations.find(d => d.id === selectedDestId);
+      if (created && !location && findPlaces && destination) {
+        const [found] = await findPlaces(`${name}, ${destination.name}`, 1);
+        if (found) {
+          await setPlaceLocation({ variables: { id: created.createPlace.id, location: found.location } });
+        }
+      }
     } catch (e) {
       console.error(e);
     }
@@ -171,6 +196,10 @@ export default function PlanDetailsPage() {
       setSelectedCatId(rec.category.id);
       if (rec.priceRange) setPriceRange(rec.priceRange);
       if (rec.notes) setNotes(rec.notes);
+      if (rec.location) {
+        const { lat, lng, address, googlePlaceId } = rec.location;
+        setRecLocation({ name: rec.name, location: { lat, lng, address, googlePlaceId } });
+      }
       if (rec.reviewLinks?.length) setReviewLinkInput(rec.reviewLinks[0]);
   };
 
@@ -296,15 +325,27 @@ export default function PlanDetailsPage() {
         </div>
       </div>
 
-      <Tabs defaultValue="bucket-list" className="flex-grow flex flex-col min-h-0">
+      <Tabs defaultValue="itinerary" className="flex-grow flex flex-col min-h-0">
         <TabsList className="w-full justify-start rounded-none border-b bg-transparent p-0 mb-4 h-auto shrink-0">
-          <TabsTrigger value="bucket-list" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-2">
+          <TabsTrigger value="itinerary" className="rounded-none border-0 border-b-2 border-transparent data-[active]:border-primary px-4 py-2">
+            Itinerary
+          </TabsTrigger>
+          <TabsTrigger value="bucket-list" className="rounded-none border-0 border-b-2 border-transparent data-[active]:border-primary px-4 py-2">
             Places to go
           </TabsTrigger>
-          <TabsTrigger value="schedule" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-2">
+          <TabsTrigger value="schedule" className="rounded-none border-0 border-b-2 border-transparent data-[active]:border-primary px-4 py-2">
             Plan a time
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="itinerary" className="mt-0">
+          <ItineraryView
+            startDate={plan.startDate}
+            endDate={plan.endDate}
+            places={placesData?.placesForPlan ?? []}
+            activities={scheduleData?.scheduledActivitiesForPlan ?? []}
+          />
+        </TabsContent>
 
         <TabsContent value="bucket-list" className="flex-grow mt-0 flex flex-col min-h-0">
           <div className="flex justify-end mb-4">

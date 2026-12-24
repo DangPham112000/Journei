@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { parseCoordinates, type PlanPlace } from '@/lib/itinerary';
 import { findPlaces, type FoundPlace } from '@/lib/placeFinder';
 import type { PlaceLocationInput } from '../../__generated__/graphql';
+import { DisabledReason } from '../DisabledReason';
 
 interface LocationDialogProps {
   place: PlanPlace;
@@ -73,9 +74,11 @@ export function LocationDialog({ place, onClose, onSave }: LocationDialogProps) 
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <Button type="submit" disabled={busy || !query.trim()}>
-            {busy ? <Loader2 className="animate-spin" /> : <Search />} Find
-          </Button>
+          <DisabledReason reason={!query.trim() && 'Write a name or address, or paste a link.'}>
+            <Button type="submit" disabled={busy || !query.trim()}>
+              {busy ? <Loader2 className="animate-spin" /> : <Search />} Find
+            </Button>
+          </DisabledReason>
         </form>
         <p className="text-xs text-muted-foreground">
           Search by name or address, or paste a Google Maps link or coordinates.

@@ -9,7 +9,7 @@ import {
   type Warmth,
   type WardrobeItemType,
 } from '../../__generated__/graphql';
-import { InlineText } from './InlineText';
+import { InlineText } from '../InlineText';
 import { ItemPhoto } from './ItemPhoto';
 
 const selectClass =

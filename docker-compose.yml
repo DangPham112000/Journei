@@ -1,10 +1,18 @@
 # Fixed project name so container names do not depend on the directory the stack runs from.
 name: journei
 
+# Docker keeps container logs without a limit by default, which has filled the VPS disk before.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
 services:
   nginx-proxy:
     image: nginx:alpine
     container_name: journei-nginx-proxy
+    logging: *logging
     ports:
       # Only reachable from the VPS itself. The host's nginx owns ports 80/443
       # and proxies journei.<domain> here, so other apps can share the server.
@@ -22,6 +30,7 @@ services:
   frontend:
     image: ghcr.io/${GITHUB_REPOSITORY_LOWER}/journei-frontend:latest
     container_name: journei-frontend
+    logging: *logging
     # Note: We don't expose ports directly, Nginx proxy handles routing
     deploy:
       restart_policy:
@@ -35,11 +44,7 @@ services:
       restart_policy:
         condition: on-failure
         max_attempts: 7
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "50m"
-        max-file: "3"
+    logging: *logging
     # /health returns 200 only when MongoDB answers a ping (DAN-65). The shared Mongo container
     # has its own healthcheck in ecosystem-infra.
     healthcheck:

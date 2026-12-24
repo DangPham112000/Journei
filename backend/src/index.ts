@@ -87,7 +87,7 @@ async function startServer() {
       let user: AuthUser | null;
       if (isMockMode) {
         // Mock Mode has no Clerk: every request is the seeded mock user.
-        user = { id: MOCK_USER.clerkId, email: MOCK_USER.email };
+        user = { id: MOCK_USER.clerkId, email: MOCK_USER.email, name: MOCK_USER.name ?? '' };
       } else {
         user = await getUserFromAuthHeader(req.headers.authorization);
       }

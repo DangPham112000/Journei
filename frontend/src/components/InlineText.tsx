@@ -11,6 +11,8 @@ interface InlineTextProps {
   required?: boolean;
   inputMode?: 'text' | 'numeric';
   className?: string;
+  /** Only while editing, e.g. a wider field. */
+  inputClassName?: string;
   onSave: (value: string) => Promise<unknown>;
 }
 
@@ -22,6 +24,7 @@ export function InlineText({
   required,
   inputMode = 'text',
   className,
+  inputClassName,
   onSave,
 }: InlineTextProps) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -85,6 +88,7 @@ export function InlineText({
           'min-w-0 rounded-md border border-input bg-background px-1.5 py-0.5 outline-none focus-visible:border-ring',
           inputMode === 'numeric' ? 'w-14' : 'w-56',
           className,
+          inputClassName,
         )}
       />
       {error && <span className="text-xs text-destructive">{error}</span>}

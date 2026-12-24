@@ -56,31 +56,57 @@ export type EstimatedCostInput = {
   name: Scalars['String']['input'];
 };
 
+export type MoneyAmount = {
+  __typename?: 'MoneyAmount';
+  /** As people write it, e.g. 12.5. */
+  amount: Scalars['Float']['output'];
+  /** ISO 4217 code. */
+  currency: Scalars['String']['output'];
+};
+
 export type Mutation = {
   __typename?: 'Mutation';
   createCategory: Category;
   createDestination: Destination;
   createPlace: Place;
   createPlan: Plan;
+  /** Create a splitter with the plan's title and dates, and connect the plan to it. */
+  createPlanSplitter: Plan;
   createScheduledActivity: ScheduledActivity;
+  createTripItem: TripItem;
   createWardrobeItem: WardrobeItem;
   deleteOutfit: Scalars['Boolean']['output'];
   deletePlace: Scalars['Boolean']['output'];
   deletePlan: Scalars['Boolean']['output'];
   deleteScheduledActivity: Scalars['Boolean']['output'];
+  /** Its expense, if any, stays in Bill Splitter. */
+  deleteTripItem: Scalars['Boolean']['output'];
   /** Also takes the item out of every outfit. */
   deleteWardrobeItem: Scalars['Boolean']['output'];
+  /** Delete the item's expense in Bill Splitter. */
+  removeTripItemCost: TripItem;
   removeWardrobeItemPhoto: WardrobeItem;
   /**
    * Turn copying the plan's activities to the Event Manager calendar on or off. Turning it on (again)
    * creates or updates every activity's event; turning it off deletes them.
    */
   setPlanCalendarSync: Plan;
+  /**
+   * Connect the plan to one of the user's splitters, or disconnect it with null. Leaving a splitter
+   * also disconnects the items' expenses; nothing is deleted in Bill Splitter.
+   */
+  setPlanSplitter: Plan;
+  /**
+   * Save what the user paid for an item in Bill Splitter and tick it off. An item that has an expense
+   * gets it changed.
+   */
+  setTripItemCost: TripItem;
   /** Adds or replaces the item's photo. Both are JPEG data URLs of the same picture. */
   setWardrobeItemPhoto: WardrobeItem;
   updatePlace: Place;
   updatePlan: Plan;
   updateScheduledActivity: ScheduledActivity;
+  updateTripItem: TripItem;
   updateWardrobeItem: WardrobeItem;
   /** Creates the outfit of a day and occasion, or replaces it when there is one. */
   upsertOutfit: Outfit;
@@ -118,12 +144,27 @@ export type MutationCreatePlanArgs = {
 };
 
 
+export type MutationCreatePlanSplitterArgs = {
+  planId: Scalars['ID']['input'];
+  timeZone?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type MutationCreateScheduledActivityArgs = {
   endTime: Scalars['String']['input'];
   placeId: Scalars['ID']['input'];
   startTime: Scalars['String']['input'];
   travelCost?: InputMaybe<Scalars['Float']['input']>;
   travelMode?: InputMaybe<TravelMode>;
+};
+
+
+export type MutationCreateTripItemArgs = {
+  estimatedCost?: InputMaybe<Scalars['Float']['input']>;
+  list: TripList;
+  name: Scalars['String']['input'];
+  notes?: InputMaybe<Scalars['String']['input']>;
+  planId: Scalars['ID']['input'];
 };
 
 
@@ -158,7 +199,17 @@ export type MutationDeleteScheduledActivityArgs = {
 };
 
 
+export type MutationDeleteTripItemArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationDeleteWardrobeItemArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationRemoveTripItemCostArgs = {
   id: Scalars['ID']['input'];
 };
 
@@ -171,6 +222,21 @@ export type MutationRemoveWardrobeItemPhotoArgs = {
 export type MutationSetPlanCalendarSyncArgs = {
   enabled: Scalars['Boolean']['input'];
   planId: Scalars['ID']['input'];
+};
+
+
+export type MutationSetPlanSplitterArgs = {
+  planId: Scalars['ID']['input'];
+  splitterId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+
+export type MutationSetTripItemCostArgs = {
+  amount: Scalars['Float']['input'];
+  currency: Scalars['String']['input'];
+  date?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  personal: Scalars['Boolean']['input'];
 };
 
 
@@ -211,6 +277,17 @@ export type MutationUpdateScheduledActivityArgs = {
   startTime?: InputMaybe<Scalars['String']['input']>;
   travelCost?: InputMaybe<Scalars['Float']['input']>;
   travelMode?: InputMaybe<TravelMode>;
+};
+
+
+export type MutationUpdateTripItemArgs = {
+  done?: InputMaybe<Scalars['Boolean']['input']>;
+  estimatedCost?: InputMaybe<Scalars['Float']['input']>;
+  expense?: InputMaybe<TripItemExpenseInput>;
+  id: Scalars['ID']['input'];
+  list?: InputMaybe<TripList>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  notes?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -291,6 +368,8 @@ export type Plan = {
   googleEventId?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   otherCosts: Array<EstimatedCost>;
+  /** Where the trip's real spending is, in Bill Splitter; null until the user connects one. */
+  splitter?: Maybe<SplitterLink>;
   startDate: Scalars['String']['output'];
   title: Scalars['String']['output'];
   /** Clerk user id of the owner. */
@@ -314,6 +393,12 @@ export type Query = {
   plan?: Maybe<Plan>;
   recommendedPlaces: Array<Place>;
   scheduledActivitiesForPlan: Array<ScheduledActivity>;
+  /** The user's splitters in Bill Splitter, newest first. */
+  splitters: Array<SplitterOption>;
+  /** The plan's lists of things to prepare and to buy, oldest first. */
+  tripItems: Array<TripItem>;
+  /** Null when the plan has no splitter. Fails when Bill Splitter cannot be reached. */
+  tripSpending?: Maybe<TripSpending>;
   /** Everything in the signed-in user's wardrobe. */
   wardrobe: Array<WardrobeItem>;
   wardrobeItem: WardrobeItem;
@@ -352,6 +437,16 @@ export type QueryScheduledActivitiesForPlanArgs = {
 };
 
 
+export type QueryTripItemsArgs = {
+  planId: Scalars['ID']['input'];
+};
+
+
+export type QueryTripSpendingArgs = {
+  planId: Scalars['ID']['input'];
+};
+
+
 export type QueryWardrobeItemArgs = {
   id: Scalars['ID']['input'];
 };
@@ -375,12 +470,107 @@ export type ScheduledActivity = {
   travelMode?: Maybe<TravelMode>;
 };
 
+/** A reference to a splitter in Bill Splitter. Only the id is stored, never a copy. */
+export type SplitterLink = {
+  __typename?: 'SplitterLink';
+  app: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  url: Scalars['String']['output'];
+};
+
+/** One of the user's splitters, to connect a plan to. */
+export type SplitterOption = {
+  __typename?: 'SplitterOption';
+  /** yyyy-MM-dd */
+  endDate?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  /** yyyy-MM-dd */
+  startDate?: Maybe<Scalars['String']['output']>;
+};
+
 export enum TravelMode {
   Driving = 'DRIVING',
   Flight = 'FLIGHT',
   Train = 'TRAIN',
   Walking = 'WALKING'
 }
+
+export type TripExpense = {
+  __typename?: 'TripExpense';
+  amount: Scalars['Float']['output'];
+  canEdit: Scalars['Boolean']['output'];
+  /** yyyy-MM-dd */
+  date: Scalars['String']['output'];
+  description: Scalars['String']['output'];
+  /** True while amount was converted with a daily rate. */
+  estimated: Scalars['Boolean']['output'];
+  id: Scalars['ID']['output'];
+  /** The user's part of it. */
+  myShare: Scalars['Float']['output'];
+  /** What was paid, when it was in another currency. */
+  original?: Maybe<MoneyAmount>;
+  /** Null for the user's own expenses. */
+  paidBy?: Maybe<Scalars['String']['output']>;
+  /** Bought by the user just for themselves; only they can see it. */
+  personal: Scalars['Boolean']['output'];
+};
+
+/** Something to prepare or buy for a trip. */
+export type TripItem = {
+  __typename?: 'TripItem';
+  done: Scalars['Boolean']['output'];
+  /** Estimated cost per person in VND; null when unknown. What was really paid is in expense. */
+  estimatedCost?: Maybe<Scalars['Float']['output']>;
+  /** What was paid for it: an expense of tripSpending. Not found there means it was deleted in Bill Splitter. */
+  expense?: Maybe<TripItemExpense>;
+  id: Scalars['ID']['output'];
+  list: TripList;
+  name: Scalars['String']['output'];
+  notes?: Maybe<Scalars['String']['output']>;
+  planId: Scalars['ID']['output'];
+};
+
+/** A reference to an expense in Bill Splitter. */
+export type TripItemExpense = {
+  __typename?: 'TripItemExpense';
+  id: Scalars['ID']['output'];
+  /** One of the user's own expenses, which nobody else in the splitter sees. */
+  personal: Scalars['Boolean']['output'];
+};
+
+export type TripItemExpenseInput = {
+  id: Scalars['ID']['input'];
+  personal: Scalars['Boolean']['input'];
+};
+
+export enum TripList {
+  /** To buy before leaving. */
+  BuyBefore = 'BUY_BEFORE',
+  /** To buy on the trip. */
+  BuyDuring = 'BUY_DURING',
+  /** To get ready before leaving: documents, bookings, packing. */
+  Prepare = 'PREPARE'
+}
+
+/** What was really spent on a trip, read live from Bill Splitter. Never add it to the estimates. */
+export type TripSpending = {
+  __typename?: 'TripSpending';
+  /** ISO 4217 code of every amount here, except original. */
+  currency: Scalars['String']['output'];
+  /** Newest first. */
+  expenses: Array<TripExpense>;
+  memberCount: Scalars['Int']['output'];
+  /** The user's part of the group's expenses, whoever paid. */
+  myGroupShare: Scalars['Float']['output'];
+  /** What the user bought just for themselves. */
+  myPersonal: Scalars['Float']['output'];
+  /** What the trip has cost the user: myPersonal + myGroupShare. */
+  myTotal: Scalars['Float']['output'];
+  splitterId: Scalars['ID']['output'];
+  splitterName: Scalars['String']['output'];
+  url: Scalars['String']['output'];
+};
 
 /** A user from the shared core.users. `id` is the Clerk user id. */
 export type User = {
@@ -512,6 +702,7 @@ export type ResolversTypes = {
   Float: ResolverTypeWrapper<Scalars['Float']['output']>;
   ID: ResolverTypeWrapper<Scalars['ID']['output']>;
   Int: ResolverTypeWrapper<Scalars['Int']['output']>;
+  MoneyAmount: ResolverTypeWrapper<MoneyAmount>;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
   Outfit: ResolverTypeWrapper<Outfit>;
   Place: ResolverTypeWrapper<Place>;
@@ -520,8 +711,16 @@ export type ResolversTypes = {
   Plan: ResolverTypeWrapper<Plan>;
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
   ScheduledActivity: ResolverTypeWrapper<ScheduledActivity>;
+  SplitterLink: ResolverTypeWrapper<SplitterLink>;
+  SplitterOption: ResolverTypeWrapper<SplitterOption>;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
   TravelMode: TravelMode;
+  TripExpense: ResolverTypeWrapper<TripExpense>;
+  TripItem: ResolverTypeWrapper<TripItem>;
+  TripItemExpense: ResolverTypeWrapper<TripItemExpense>;
+  TripItemExpenseInput: TripItemExpenseInput;
+  TripList: TripList;
+  TripSpending: ResolverTypeWrapper<TripSpending>;
   User: ResolverTypeWrapper<User>;
   WardrobeItem: ResolverTypeWrapper<WardrobeItem>;
   WardrobeItemType: WardrobeItemType;
@@ -540,6 +739,7 @@ export type ResolversParentTypes = {
   Float: Scalars['Float']['output'];
   ID: Scalars['ID']['output'];
   Int: Scalars['Int']['output'];
+  MoneyAmount: MoneyAmount;
   Mutation: Record<PropertyKey, never>;
   Outfit: Outfit;
   Place: Place;
@@ -548,7 +748,14 @@ export type ResolversParentTypes = {
   Plan: Plan;
   Query: Record<PropertyKey, never>;
   ScheduledActivity: ScheduledActivity;
+  SplitterLink: SplitterLink;
+  SplitterOption: SplitterOption;
   String: Scalars['String']['output'];
+  TripExpense: TripExpense;
+  TripItem: TripItem;
+  TripItemExpense: TripItemExpense;
+  TripItemExpenseInput: TripItemExpenseInput;
+  TripSpending: TripSpending;
   User: User;
   WardrobeItem: WardrobeItem;
 };
@@ -582,24 +789,36 @@ export type EstimatedCostResolvers<ContextType = any, ParentType extends Resolve
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
+export type MoneyAmountResolvers<ContextType = any, ParentType extends ResolversParentTypes['MoneyAmount'] = ResolversParentTypes['MoneyAmount']> = {
+  amount?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  currency?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
 export type MutationResolvers<ContextType = any, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = {
   createCategory?: Resolver<ResolversTypes['Category'], ParentType, ContextType, RequireFields<MutationCreateCategoryArgs, 'name'>>;
   createDestination?: Resolver<ResolversTypes['Destination'], ParentType, ContextType, RequireFields<MutationCreateDestinationArgs, 'name'>>;
   createPlace?: Resolver<ResolversTypes['Place'], ParentType, ContextType, RequireFields<MutationCreatePlaceArgs, 'categoryId' | 'destinationId' | 'name' | 'planId'>>;
   createPlan?: Resolver<ResolversTypes['Plan'], ParentType, ContextType, RequireFields<MutationCreatePlanArgs, 'destinationIds' | 'endDate' | 'startDate' | 'title'>>;
+  createPlanSplitter?: Resolver<ResolversTypes['Plan'], ParentType, ContextType, RequireFields<MutationCreatePlanSplitterArgs, 'planId'>>;
   createScheduledActivity?: Resolver<ResolversTypes['ScheduledActivity'], ParentType, ContextType, RequireFields<MutationCreateScheduledActivityArgs, 'endTime' | 'placeId' | 'startTime'>>;
+  createTripItem?: Resolver<ResolversTypes['TripItem'], ParentType, ContextType, RequireFields<MutationCreateTripItemArgs, 'list' | 'name' | 'planId'>>;
   createWardrobeItem?: Resolver<ResolversTypes['WardrobeItem'], ParentType, ContextType, RequireFields<MutationCreateWardrobeItemArgs, 'name' | 'type'>>;
   deleteOutfit?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteOutfitArgs, 'id'>>;
   deletePlace?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeletePlaceArgs, 'id'>>;
   deletePlan?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeletePlanArgs, 'id'>>;
   deleteScheduledActivity?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteScheduledActivityArgs, 'id'>>;
+  deleteTripItem?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteTripItemArgs, 'id'>>;
   deleteWardrobeItem?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteWardrobeItemArgs, 'id'>>;
+  removeTripItemCost?: Resolver<ResolversTypes['TripItem'], ParentType, ContextType, RequireFields<MutationRemoveTripItemCostArgs, 'id'>>;
   removeWardrobeItemPhoto?: Resolver<ResolversTypes['WardrobeItem'], ParentType, ContextType, RequireFields<MutationRemoveWardrobeItemPhotoArgs, 'id'>>;
   setPlanCalendarSync?: Resolver<ResolversTypes['Plan'], ParentType, ContextType, RequireFields<MutationSetPlanCalendarSyncArgs, 'enabled' | 'planId'>>;
+  setPlanSplitter?: Resolver<ResolversTypes['Plan'], ParentType, ContextType, RequireFields<MutationSetPlanSplitterArgs, 'planId'>>;
+  setTripItemCost?: Resolver<ResolversTypes['TripItem'], ParentType, ContextType, RequireFields<MutationSetTripItemCostArgs, 'amount' | 'currency' | 'id' | 'personal'>>;
   setWardrobeItemPhoto?: Resolver<ResolversTypes['WardrobeItem'], ParentType, ContextType, RequireFields<MutationSetWardrobeItemPhotoArgs, 'id' | 'photo' | 'thumbnail'>>;
   updatePlace?: Resolver<ResolversTypes['Place'], ParentType, ContextType, RequireFields<MutationUpdatePlaceArgs, 'id'>>;
   updatePlan?: Resolver<ResolversTypes['Plan'], ParentType, ContextType, RequireFields<MutationUpdatePlanArgs, 'id'>>;
   updateScheduledActivity?: Resolver<ResolversTypes['ScheduledActivity'], ParentType, ContextType, RequireFields<MutationUpdateScheduledActivityArgs, 'id'>>;
+  updateTripItem?: Resolver<ResolversTypes['TripItem'], ParentType, ContextType, RequireFields<MutationUpdateTripItemArgs, 'id'>>;
   updateWardrobeItem?: Resolver<ResolversTypes['WardrobeItem'], ParentType, ContextType, RequireFields<MutationUpdateWardrobeItemArgs, 'id'>>;
   upsertOutfit?: Resolver<ResolversTypes['Outfit'], ParentType, ContextType, RequireFields<MutationUpsertOutfitArgs, 'date' | 'itemIds' | 'planId'>>;
 };
@@ -641,6 +860,7 @@ export type PlanResolvers<ContextType = any, ParentType extends ResolversParentT
   googleEventId?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   otherCosts?: Resolver<Array<ResolversTypes['EstimatedCost']>, ParentType, ContextType>;
+  splitter?: Resolver<Maybe<ResolversTypes['SplitterLink']>, ParentType, ContextType>;
   startDate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   userId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
@@ -658,6 +878,9 @@ export type QueryResolvers<ContextType = any, ParentType extends ResolversParent
   plan?: Resolver<Maybe<ResolversTypes['Plan']>, ParentType, ContextType, RequireFields<QueryPlanArgs, 'id'>>;
   recommendedPlaces?: Resolver<Array<ResolversTypes['Place']>, ParentType, ContextType, RequireFields<QueryRecommendedPlacesArgs, 'destinationId'>>;
   scheduledActivitiesForPlan?: Resolver<Array<ResolversTypes['ScheduledActivity']>, ParentType, ContextType, RequireFields<QueryScheduledActivitiesForPlanArgs, 'planId'>>;
+  splitters?: Resolver<Array<ResolversTypes['SplitterOption']>, ParentType, ContextType>;
+  tripItems?: Resolver<Array<ResolversTypes['TripItem']>, ParentType, ContextType, RequireFields<QueryTripItemsArgs, 'planId'>>;
+  tripSpending?: Resolver<Maybe<ResolversTypes['TripSpending']>, ParentType, ContextType, RequireFields<QueryTripSpendingArgs, 'planId'>>;
   wardrobe?: Resolver<Array<ResolversTypes['WardrobeItem']>, ParentType, ContextType>;
   wardrobeItem?: Resolver<ResolversTypes['WardrobeItem'], ParentType, ContextType, RequireFields<QueryWardrobeItemArgs, 'id'>>;
 };
@@ -671,6 +894,60 @@ export type ScheduledActivityResolvers<ContextType = any, ParentType extends Res
   startTime?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   travelCost?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
   travelMode?: Resolver<Maybe<ResolversTypes['TravelMode']>, ParentType, ContextType>;
+};
+
+export type SplitterLinkResolvers<ContextType = any, ParentType extends ResolversParentTypes['SplitterLink'] = ResolversParentTypes['SplitterLink']> = {
+  app?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  url?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
+export type SplitterOptionResolvers<ContextType = any, ParentType extends ResolversParentTypes['SplitterOption'] = ResolversParentTypes['SplitterOption']> = {
+  endDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  startDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type TripExpenseResolvers<ContextType = any, ParentType extends ResolversParentTypes['TripExpense'] = ResolversParentTypes['TripExpense']> = {
+  amount?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  canEdit?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  date?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  estimated?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  myShare?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  original?: Resolver<Maybe<ResolversTypes['MoneyAmount']>, ParentType, ContextType>;
+  paidBy?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  personal?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+};
+
+export type TripItemResolvers<ContextType = any, ParentType extends ResolversParentTypes['TripItem'] = ResolversParentTypes['TripItem']> = {
+  done?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  estimatedCost?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+  expense?: Resolver<Maybe<ResolversTypes['TripItemExpense']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  list?: Resolver<ResolversTypes['TripList'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  planId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+};
+
+export type TripItemExpenseResolvers<ContextType = any, ParentType extends ResolversParentTypes['TripItemExpense'] = ResolversParentTypes['TripItemExpense']> = {
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  personal?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+};
+
+export type TripSpendingResolvers<ContextType = any, ParentType extends ResolversParentTypes['TripSpending'] = ResolversParentTypes['TripSpending']> = {
+  currency?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  expenses?: Resolver<Array<ResolversTypes['TripExpense']>, ParentType, ContextType>;
+  memberCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  myGroupShare?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  myPersonal?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  myTotal?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  splitterId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  splitterName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  url?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
 export type UserResolvers<ContextType = any, ParentType extends ResolversParentTypes['User'] = ResolversParentTypes['User']> = {
@@ -699,6 +976,7 @@ export type Resolvers<ContextType = any> = {
   Category?: CategoryResolvers<ContextType>;
   Destination?: DestinationResolvers<ContextType>;
   EstimatedCost?: EstimatedCostResolvers<ContextType>;
+  MoneyAmount?: MoneyAmountResolvers<ContextType>;
   Mutation?: MutationResolvers<ContextType>;
   Outfit?: OutfitResolvers<ContextType>;
   Place?: PlaceResolvers<ContextType>;
@@ -706,6 +984,12 @@ export type Resolvers<ContextType = any> = {
   Plan?: PlanResolvers<ContextType>;
   Query?: QueryResolvers<ContextType>;
   ScheduledActivity?: ScheduledActivityResolvers<ContextType>;
+  SplitterLink?: SplitterLinkResolvers<ContextType>;
+  SplitterOption?: SplitterOptionResolvers<ContextType>;
+  TripExpense?: TripExpenseResolvers<ContextType>;
+  TripItem?: TripItemResolvers<ContextType>;
+  TripItemExpense?: TripItemExpenseResolvers<ContextType>;
+  TripSpending?: TripSpendingResolvers<ContextType>;
   User?: UserResolvers<ContextType>;
   WardrobeItem?: WardrobeItemResolvers<ContextType>;
 };

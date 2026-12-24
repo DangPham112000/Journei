@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AddCategoryModal } from '../../components/AddCategoryModal';
 import { ItineraryView } from '../../components/itinerary/ItineraryView';
+import { ChecklistView } from '../../components/checklist/ChecklistView';
 import { LinkedText } from '../../components/LinkedText';
 import { locatePlace } from '@/lib/placeFinder';
 import { openInSafari } from '@/lib/openInSafari';
@@ -328,6 +329,9 @@ export default function PlanDetailsPage() {
           <TabsTrigger value="schedule">
             Plan a time
           </TabsTrigger>
+          <TabsTrigger value="checklist">
+            Checklist
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="itinerary" className="mt-0">
@@ -482,6 +486,10 @@ export default function PlanDetailsPage() {
                  </CardContent>
               </Card>
           </div>
+        </TabsContent>
+
+        <TabsContent value="checklist" className="mt-0">
+          <ChecklistView plan={plan} />
         </TabsContent>
       </Tabs>
 

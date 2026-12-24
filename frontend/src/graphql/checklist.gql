@@ -1,0 +1,135 @@
+fragment TripItemFields on TripItem {
+  id
+  list
+  name
+  notes
+  done
+  estimatedCost
+  expense {
+    id
+    personal
+  }
+}
+
+query GetTripItems($planId: ID!) {
+  tripItems(planId: $planId) {
+    ...TripItemFields
+  }
+}
+
+query GetPlanSplitter($planId: ID!) {
+  plan(id: $planId) {
+    id
+    splitter {
+      id
+      url
+    }
+  }
+}
+
+query GetTripSpending($planId: ID!) {
+  tripSpending(planId: $planId) {
+    splitterId
+    splitterName
+    url
+    currency
+    memberCount
+    myTotal
+    myPersonal
+    myGroupShare
+    expenses {
+      id
+      personal
+      description
+      date
+      amount
+      myShare
+      estimated
+      original {
+        amount
+        currency
+      }
+      paidBy
+      canEdit
+    }
+  }
+}
+
+query GetSplitters {
+  splitters {
+    id
+    name
+    startDate
+    endDate
+  }
+}
+
+mutation CreateTripItem($planId: ID!, $list: TripList!, $name: String!) {
+  createTripItem(planId: $planId, list: $list, name: $name) {
+    ...TripItemFields
+  }
+}
+
+mutation UpdateTripItem(
+  $id: ID!
+  $list: TripList
+  $name: String
+  $notes: String
+  $done: Boolean
+  $estimatedCost: Float
+  $expense: TripItemExpenseInput
+) {
+  updateTripItem(
+    id: $id
+    list: $list
+    name: $name
+    notes: $notes
+    done: $done
+    estimatedCost: $estimatedCost
+    expense: $expense
+  ) {
+    ...TripItemFields
+  }
+}
+
+mutation DeleteTripItem($id: ID!) {
+  deleteTripItem(id: $id)
+}
+
+mutation SetTripItemCost(
+  $id: ID!
+  $amount: Float!
+  $currency: String!
+  $personal: Boolean!
+  $date: String
+) {
+  setTripItemCost(id: $id, amount: $amount, currency: $currency, personal: $personal, date: $date) {
+    ...TripItemFields
+  }
+}
+
+mutation RemoveTripItemCost($id: ID!) {
+  removeTripItemCost(id: $id) {
+    ...TripItemFields
+  }
+}
+
+mutation SetPlanSplitter($planId: ID!, $splitterId: ID) {
+  setPlanSplitter(planId: $planId, splitterId: $splitterId) {
+    id
+    splitter {
+      id
+      url
+    }
+  }
+}
+
+mutation CreatePlanSplitter($planId: ID!, $timeZone: String) {
+  createPlanSplitter(planId: $planId, timeZone: $timeZone) {
+    id
+    splitter {
+      id
+      url
+    }
+  }
+}

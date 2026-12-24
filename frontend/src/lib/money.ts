@@ -12,3 +12,24 @@ export function parseVnd(text: string): number | null {
   const value = Number(digits) * (unit === 'k' ? 1_000 : unit ? 1_000_000 : 1);
   return digits && Number.isFinite(value) ? Math.round(value) : null;
 }
+
+/** Offered for what was really paid. Bill Splitter converts them at the day's rate. */
+export const CURRENCIES = [
+  'VND', 'CNY', 'USD', 'EUR', 'THB', 'JPY', 'KRW', 'SGD', 'MYR', 'HKD', 'TWD', 'IDR', 'GBP', 'AUD',
+];
+
+const decimalsOf = (currency: string) =>
+  new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
+    .maximumFractionDigits ?? 0;
+
+export const formatMoney = (amount: number, currency: string) =>
+  currency === 'VND'
+    ? formatVnd(amount)
+    : `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: decimalsOf(currency) }).format(amount)} ${currency}`;
+
+/** Like parseVnd, but 12.5 and 12,50 are twelve and a half in currencies that have cents. */
+export function parseMoney(text: string, currency: string): number | null {
+  const decimal = /^([\d.,]*\d)[.,](\d{1,2})$/.exec(text.trim());
+  if (!decimal || decimalsOf(currency) === 0) return parseVnd(text);
+  return Number(`${decimal[1].replace(/[.,]/g, '')}.${decimal[2]}`);
+}

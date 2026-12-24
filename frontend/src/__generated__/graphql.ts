@@ -23,6 +23,19 @@ export type TravelMode =
   | 'TRAIN'
   | 'WALKING';
 
+export type TripItemExpenseInput = {
+  id: string | number;
+  personal: boolean;
+};
+
+export type TripList =
+  /** To buy before leaving. */
+  | 'BUY_BEFORE'
+  /** To buy on the trip. */
+  | 'BUY_DURING'
+  /** To get ready before leaving: documents, bookings, packing. */
+  | 'PREPARE';
+
 export type WardrobeItemType =
   | 'ACCESSORY'
   | 'BAG'
@@ -45,6 +58,97 @@ export type GetHelloQueryVariables = Exact<{ [key: string]: never; }>;
 
 
 export type GetHelloQuery = { hello: string };
+
+export type TripItemFieldsFragment = { id: string, list: TripList, name: string, notes: string | null, done: boolean, estimatedCost: number | null, expense: { id: string, personal: boolean } | null };
+
+export type GetTripItemsQueryVariables = Exact<{
+  planId: string | number;
+}>;
+
+
+export type GetTripItemsQuery = { tripItems: Array<{ id: string, list: TripList, name: string, notes: string | null, done: boolean, estimatedCost: number | null, expense: { id: string, personal: boolean } | null }> };
+
+export type GetPlanSplitterQueryVariables = Exact<{
+  planId: string | number;
+}>;
+
+
+export type GetPlanSplitterQuery = { plan: { id: string, splitter: { id: string, url: string } | null } | null };
+
+export type GetTripSpendingQueryVariables = Exact<{
+  planId: string | number;
+}>;
+
+
+export type GetTripSpendingQuery = { tripSpending: { splitterId: string, splitterName: string, url: string, currency: string, memberCount: number, myTotal: number, myPersonal: number, myGroupShare: number, expenses: Array<{ id: string, personal: boolean, description: string, date: string, amount: number, myShare: number, estimated: boolean, paidBy: string | null, canEdit: boolean, original: { amount: number, currency: string } | null }> } | null };
+
+export type GetSplittersQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type GetSplittersQuery = { splitters: Array<{ id: string, name: string, startDate: string | null, endDate: string | null }> };
+
+export type CreateTripItemMutationVariables = Exact<{
+  planId: string | number;
+  list: TripList;
+  name: string;
+}>;
+
+
+export type CreateTripItemMutation = { createTripItem: { id: string, list: TripList, name: string, notes: string | null, done: boolean, estimatedCost: number | null, expense: { id: string, personal: boolean } | null } };
+
+export type UpdateTripItemMutationVariables = Exact<{
+  id: string | number;
+  list?: TripList | null | undefined;
+  name?: string | null | undefined;
+  notes?: string | null | undefined;
+  done?: boolean | null | undefined;
+  estimatedCost?: number | null | undefined;
+  expense?: TripItemExpenseInput | null | undefined;
+}>;
+
+
+export type UpdateTripItemMutation = { updateTripItem: { id: string, list: TripList, name: string, notes: string | null, done: boolean, estimatedCost: number | null, expense: { id: string, personal: boolean } | null } };
+
+export type DeleteTripItemMutationVariables = Exact<{
+  id: string | number;
+}>;
+
+
+export type DeleteTripItemMutation = { deleteTripItem: boolean };
+
+export type SetTripItemCostMutationVariables = Exact<{
+  id: string | number;
+  amount: number;
+  currency: string;
+  personal: boolean;
+  date?: string | null | undefined;
+}>;
+
+
+export type SetTripItemCostMutation = { setTripItemCost: { id: string, list: TripList, name: string, notes: string | null, done: boolean, estimatedCost: number | null, expense: { id: string, personal: boolean } | null } };
+
+export type RemoveTripItemCostMutationVariables = Exact<{
+  id: string | number;
+}>;
+
+
+export type RemoveTripItemCostMutation = { removeTripItemCost: { id: string, list: TripList, name: string, notes: string | null, done: boolean, estimatedCost: number | null, expense: { id: string, personal: boolean } | null } };
+
+export type SetPlanSplitterMutationVariables = Exact<{
+  planId: string | number;
+  splitterId?: string | number | null | undefined;
+}>;
+
+
+export type SetPlanSplitterMutation = { setPlanSplitter: { id: string, splitter: { id: string, url: string } | null } };
+
+export type CreatePlanSplitterMutationVariables = Exact<{
+  planId: string | number;
+  timeZone?: string | null | undefined;
+}>;
+
+
+export type CreatePlanSplitterMutation = { createPlanSplitter: { id: string, splitter: { id: string, url: string } | null } };
 
 export type GetMyPlansQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -325,6 +429,20 @@ export type DeleteOutfitMutationVariables = Exact<{
 
 export type DeleteOutfitMutation = { deleteOutfit: boolean };
 
+export const TripItemFieldsFragmentDoc = gql`
+    fragment TripItemFields on TripItem {
+  id
+  list
+  name
+  notes
+  done
+  estimatedCost
+  expense {
+    id
+    personal
+  }
+}
+    `;
 export const PlaceLocationFieldsFragmentDoc = gql`
     fragment PlaceLocationFields on PlaceLocation {
   lat
@@ -406,6 +524,471 @@ export type GetHelloQueryHookResult = ReturnType<typeof useGetHelloQuery>;
 export type GetHelloLazyQueryHookResult = ReturnType<typeof useGetHelloLazyQuery>;
 export type GetHelloSuspenseQueryHookResult = ReturnType<typeof useGetHelloSuspenseQuery>;
 export type GetHelloQueryResult = Apollo.QueryResult<GetHelloQuery, GetHelloQueryVariables>;
+export const GetTripItemsDocument = gql`
+    query GetTripItems($planId: ID!) {
+  tripItems(planId: $planId) {
+    ...TripItemFields
+  }
+}
+    ${TripItemFieldsFragmentDoc}`;
+
+/**
+ * __useGetTripItemsQuery__
+ *
+ * To run a query within a React component, call `useGetTripItemsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetTripItemsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetTripItemsQuery({
+ *   variables: {
+ *      planId: // value for 'planId'
+ *   },
+ * });
+ */
+export function useGetTripItemsQuery(baseOptions: Apollo.QueryHookOptions<GetTripItemsQuery, GetTripItemsQueryVariables> & ({ variables: GetTripItemsQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<GetTripItemsQuery, GetTripItemsQueryVariables>(GetTripItemsDocument, options);
+      }
+export function useGetTripItemsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GetTripItemsQuery, GetTripItemsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<GetTripItemsQuery, GetTripItemsQueryVariables>(GetTripItemsDocument, options);
+        }
+// @ts-ignore
+export function useGetTripItemsSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<GetTripItemsQuery, GetTripItemsQueryVariables>): Apollo.UseSuspenseQueryResult<GetTripItemsQuery, GetTripItemsQueryVariables>;
+export function useGetTripItemsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetTripItemsQuery, GetTripItemsQueryVariables>): Apollo.UseSuspenseQueryResult<GetTripItemsQuery | undefined, GetTripItemsQueryVariables>;
+export function useGetTripItemsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetTripItemsQuery, GetTripItemsQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<GetTripItemsQuery, GetTripItemsQueryVariables>(GetTripItemsDocument, options);
+        }
+export type GetTripItemsQueryHookResult = ReturnType<typeof useGetTripItemsQuery>;
+export type GetTripItemsLazyQueryHookResult = ReturnType<typeof useGetTripItemsLazyQuery>;
+export type GetTripItemsSuspenseQueryHookResult = ReturnType<typeof useGetTripItemsSuspenseQuery>;
+export type GetTripItemsQueryResult = Apollo.QueryResult<GetTripItemsQuery, GetTripItemsQueryVariables>;
+export const GetPlanSplitterDocument = gql`
+    query GetPlanSplitter($planId: ID!) {
+  plan(id: $planId) {
+    id
+    splitter {
+      id
+      url
+    }
+  }
+}
+    `;
+
+/**
+ * __useGetPlanSplitterQuery__
+ *
+ * To run a query within a React component, call `useGetPlanSplitterQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetPlanSplitterQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetPlanSplitterQuery({
+ *   variables: {
+ *      planId: // value for 'planId'
+ *   },
+ * });
+ */
+export function useGetPlanSplitterQuery(baseOptions: Apollo.QueryHookOptions<GetPlanSplitterQuery, GetPlanSplitterQueryVariables> & ({ variables: GetPlanSplitterQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<GetPlanSplitterQuery, GetPlanSplitterQueryVariables>(GetPlanSplitterDocument, options);
+      }
+export function useGetPlanSplitterLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GetPlanSplitterQuery, GetPlanSplitterQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<GetPlanSplitterQuery, GetPlanSplitterQueryVariables>(GetPlanSplitterDocument, options);
+        }
+// @ts-ignore
+export function useGetPlanSplitterSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<GetPlanSplitterQuery, GetPlanSplitterQueryVariables>): Apollo.UseSuspenseQueryResult<GetPlanSplitterQuery, GetPlanSplitterQueryVariables>;
+export function useGetPlanSplitterSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetPlanSplitterQuery, GetPlanSplitterQueryVariables>): Apollo.UseSuspenseQueryResult<GetPlanSplitterQuery | undefined, GetPlanSplitterQueryVariables>;
+export function useGetPlanSplitterSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetPlanSplitterQuery, GetPlanSplitterQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<GetPlanSplitterQuery, GetPlanSplitterQueryVariables>(GetPlanSplitterDocument, options);
+        }
+export type GetPlanSplitterQueryHookResult = ReturnType<typeof useGetPlanSplitterQuery>;
+export type GetPlanSplitterLazyQueryHookResult = ReturnType<typeof useGetPlanSplitterLazyQuery>;
+export type GetPlanSplitterSuspenseQueryHookResult = ReturnType<typeof useGetPlanSplitterSuspenseQuery>;
+export type GetPlanSplitterQueryResult = Apollo.QueryResult<GetPlanSplitterQuery, GetPlanSplitterQueryVariables>;
+export const GetTripSpendingDocument = gql`
+    query GetTripSpending($planId: ID!) {
+  tripSpending(planId: $planId) {
+    splitterId
+    splitterName
+    url
+    currency
+    memberCount
+    myTotal
+    myPersonal
+    myGroupShare
+    expenses {
+      id
+      personal
+      description
+      date
+      amount
+      myShare
+      estimated
+      original {
+        amount
+        currency
+      }
+      paidBy
+      canEdit
+    }
+  }
+}
+    `;
+
+/**
+ * __useGetTripSpendingQuery__
+ *
+ * To run a query within a React component, call `useGetTripSpendingQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetTripSpendingQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetTripSpendingQuery({
+ *   variables: {
+ *      planId: // value for 'planId'
+ *   },
+ * });
+ */
+export function useGetTripSpendingQuery(baseOptions: Apollo.QueryHookOptions<GetTripSpendingQuery, GetTripSpendingQueryVariables> & ({ variables: GetTripSpendingQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<GetTripSpendingQuery, GetTripSpendingQueryVariables>(GetTripSpendingDocument, options);
+      }
+export function useGetTripSpendingLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GetTripSpendingQuery, GetTripSpendingQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<GetTripSpendingQuery, GetTripSpendingQueryVariables>(GetTripSpendingDocument, options);
+        }
+// @ts-ignore
+export function useGetTripSpendingSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<GetTripSpendingQuery, GetTripSpendingQueryVariables>): Apollo.UseSuspenseQueryResult<GetTripSpendingQuery, GetTripSpendingQueryVariables>;
+export function useGetTripSpendingSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetTripSpendingQuery, GetTripSpendingQueryVariables>): Apollo.UseSuspenseQueryResult<GetTripSpendingQuery | undefined, GetTripSpendingQueryVariables>;
+export function useGetTripSpendingSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetTripSpendingQuery, GetTripSpendingQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<GetTripSpendingQuery, GetTripSpendingQueryVariables>(GetTripSpendingDocument, options);
+        }
+export type GetTripSpendingQueryHookResult = ReturnType<typeof useGetTripSpendingQuery>;
+export type GetTripSpendingLazyQueryHookResult = ReturnType<typeof useGetTripSpendingLazyQuery>;
+export type GetTripSpendingSuspenseQueryHookResult = ReturnType<typeof useGetTripSpendingSuspenseQuery>;
+export type GetTripSpendingQueryResult = Apollo.QueryResult<GetTripSpendingQuery, GetTripSpendingQueryVariables>;
+export const GetSplittersDocument = gql`
+    query GetSplitters {
+  splitters {
+    id
+    name
+    startDate
+    endDate
+  }
+}
+    `;
+
+/**
+ * __useGetSplittersQuery__
+ *
+ * To run a query within a React component, call `useGetSplittersQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetSplittersQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetSplittersQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useGetSplittersQuery(baseOptions?: Apollo.QueryHookOptions<GetSplittersQuery, GetSplittersQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<GetSplittersQuery, GetSplittersQueryVariables>(GetSplittersDocument, options);
+      }
+export function useGetSplittersLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GetSplittersQuery, GetSplittersQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<GetSplittersQuery, GetSplittersQueryVariables>(GetSplittersDocument, options);
+        }
+// @ts-ignore
+export function useGetSplittersSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<GetSplittersQuery, GetSplittersQueryVariables>): Apollo.UseSuspenseQueryResult<GetSplittersQuery, GetSplittersQueryVariables>;
+export function useGetSplittersSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetSplittersQuery, GetSplittersQueryVariables>): Apollo.UseSuspenseQueryResult<GetSplittersQuery | undefined, GetSplittersQueryVariables>;
+export function useGetSplittersSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetSplittersQuery, GetSplittersQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<GetSplittersQuery, GetSplittersQueryVariables>(GetSplittersDocument, options);
+        }
+export type GetSplittersQueryHookResult = ReturnType<typeof useGetSplittersQuery>;
+export type GetSplittersLazyQueryHookResult = ReturnType<typeof useGetSplittersLazyQuery>;
+export type GetSplittersSuspenseQueryHookResult = ReturnType<typeof useGetSplittersSuspenseQuery>;
+export type GetSplittersQueryResult = Apollo.QueryResult<GetSplittersQuery, GetSplittersQueryVariables>;
+export const CreateTripItemDocument = gql`
+    mutation CreateTripItem($planId: ID!, $list: TripList!, $name: String!) {
+  createTripItem(planId: $planId, list: $list, name: $name) {
+    ...TripItemFields
+  }
+}
+    ${TripItemFieldsFragmentDoc}`;
+export type CreateTripItemMutationFn = Apollo.MutationFunction<CreateTripItemMutation, CreateTripItemMutationVariables>;
+
+/**
+ * __useCreateTripItemMutation__
+ *
+ * To run a mutation, you first call `useCreateTripItemMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateTripItemMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createTripItemMutation, { data, loading, error }] = useCreateTripItemMutation({
+ *   variables: {
+ *      planId: // value for 'planId'
+ *      list: // value for 'list'
+ *      name: // value for 'name'
+ *   },
+ * });
+ */
+export function useCreateTripItemMutation(baseOptions?: Apollo.MutationHookOptions<CreateTripItemMutation, CreateTripItemMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CreateTripItemMutation, CreateTripItemMutationVariables>(CreateTripItemDocument, options);
+      }
+export type CreateTripItemMutationHookResult = ReturnType<typeof useCreateTripItemMutation>;
+export type CreateTripItemMutationResult = Apollo.MutationResult<CreateTripItemMutation>;
+export type CreateTripItemMutationOptions = Apollo.BaseMutationOptions<CreateTripItemMutation, CreateTripItemMutationVariables>;
+export const UpdateTripItemDocument = gql`
+    mutation UpdateTripItem($id: ID!, $list: TripList, $name: String, $notes: String, $done: Boolean, $estimatedCost: Float, $expense: TripItemExpenseInput) {
+  updateTripItem(
+    id: $id
+    list: $list
+    name: $name
+    notes: $notes
+    done: $done
+    estimatedCost: $estimatedCost
+    expense: $expense
+  ) {
+    ...TripItemFields
+  }
+}
+    ${TripItemFieldsFragmentDoc}`;
+export type UpdateTripItemMutationFn = Apollo.MutationFunction<UpdateTripItemMutation, UpdateTripItemMutationVariables>;
+
+/**
+ * __useUpdateTripItemMutation__
+ *
+ * To run a mutation, you first call `useUpdateTripItemMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateTripItemMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateTripItemMutation, { data, loading, error }] = useUpdateTripItemMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      list: // value for 'list'
+ *      name: // value for 'name'
+ *      notes: // value for 'notes'
+ *      done: // value for 'done'
+ *      estimatedCost: // value for 'estimatedCost'
+ *      expense: // value for 'expense'
+ *   },
+ * });
+ */
+export function useUpdateTripItemMutation(baseOptions?: Apollo.MutationHookOptions<UpdateTripItemMutation, UpdateTripItemMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UpdateTripItemMutation, UpdateTripItemMutationVariables>(UpdateTripItemDocument, options);
+      }
+export type UpdateTripItemMutationHookResult = ReturnType<typeof useUpdateTripItemMutation>;
+export type UpdateTripItemMutationResult = Apollo.MutationResult<UpdateTripItemMutation>;
+export type UpdateTripItemMutationOptions = Apollo.BaseMutationOptions<UpdateTripItemMutation, UpdateTripItemMutationVariables>;
+export const DeleteTripItemDocument = gql`
+    mutation DeleteTripItem($id: ID!) {
+  deleteTripItem(id: $id)
+}
+    `;
+export type DeleteTripItemMutationFn = Apollo.MutationFunction<DeleteTripItemMutation, DeleteTripItemMutationVariables>;
+
+/**
+ * __useDeleteTripItemMutation__
+ *
+ * To run a mutation, you first call `useDeleteTripItemMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteTripItemMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteTripItemMutation, { data, loading, error }] = useDeleteTripItemMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useDeleteTripItemMutation(baseOptions?: Apollo.MutationHookOptions<DeleteTripItemMutation, DeleteTripItemMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeleteTripItemMutation, DeleteTripItemMutationVariables>(DeleteTripItemDocument, options);
+      }
+export type DeleteTripItemMutationHookResult = ReturnType<typeof useDeleteTripItemMutation>;
+export type DeleteTripItemMutationResult = Apollo.MutationResult<DeleteTripItemMutation>;
+export type DeleteTripItemMutationOptions = Apollo.BaseMutationOptions<DeleteTripItemMutation, DeleteTripItemMutationVariables>;
+export const SetTripItemCostDocument = gql`
+    mutation SetTripItemCost($id: ID!, $amount: Float!, $currency: String!, $personal: Boolean!, $date: String) {
+  setTripItemCost(
+    id: $id
+    amount: $amount
+    currency: $currency
+    personal: $personal
+    date: $date
+  ) {
+    ...TripItemFields
+  }
+}
+    ${TripItemFieldsFragmentDoc}`;
+export type SetTripItemCostMutationFn = Apollo.MutationFunction<SetTripItemCostMutation, SetTripItemCostMutationVariables>;
+
+/**
+ * __useSetTripItemCostMutation__
+ *
+ * To run a mutation, you first call `useSetTripItemCostMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useSetTripItemCostMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [setTripItemCostMutation, { data, loading, error }] = useSetTripItemCostMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      amount: // value for 'amount'
+ *      currency: // value for 'currency'
+ *      personal: // value for 'personal'
+ *      date: // value for 'date'
+ *   },
+ * });
+ */
+export function useSetTripItemCostMutation(baseOptions?: Apollo.MutationHookOptions<SetTripItemCostMutation, SetTripItemCostMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<SetTripItemCostMutation, SetTripItemCostMutationVariables>(SetTripItemCostDocument, options);
+      }
+export type SetTripItemCostMutationHookResult = ReturnType<typeof useSetTripItemCostMutation>;
+export type SetTripItemCostMutationResult = Apollo.MutationResult<SetTripItemCostMutation>;
+export type SetTripItemCostMutationOptions = Apollo.BaseMutationOptions<SetTripItemCostMutation, SetTripItemCostMutationVariables>;
+export const RemoveTripItemCostDocument = gql`
+    mutation RemoveTripItemCost($id: ID!) {
+  removeTripItemCost(id: $id) {
+    ...TripItemFields
+  }
+}
+    ${TripItemFieldsFragmentDoc}`;
+export type RemoveTripItemCostMutationFn = Apollo.MutationFunction<RemoveTripItemCostMutation, RemoveTripItemCostMutationVariables>;
+
+/**
+ * __useRemoveTripItemCostMutation__
+ *
+ * To run a mutation, you first call `useRemoveTripItemCostMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useRemoveTripItemCostMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [removeTripItemCostMutation, { data, loading, error }] = useRemoveTripItemCostMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useRemoveTripItemCostMutation(baseOptions?: Apollo.MutationHookOptions<RemoveTripItemCostMutation, RemoveTripItemCostMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<RemoveTripItemCostMutation, RemoveTripItemCostMutationVariables>(RemoveTripItemCostDocument, options);
+      }
+export type RemoveTripItemCostMutationHookResult = ReturnType<typeof useRemoveTripItemCostMutation>;
+export type RemoveTripItemCostMutationResult = Apollo.MutationResult<RemoveTripItemCostMutation>;
+export type RemoveTripItemCostMutationOptions = Apollo.BaseMutationOptions<RemoveTripItemCostMutation, RemoveTripItemCostMutationVariables>;
+export const SetPlanSplitterDocument = gql`
+    mutation SetPlanSplitter($planId: ID!, $splitterId: ID) {
+  setPlanSplitter(planId: $planId, splitterId: $splitterId) {
+    id
+    splitter {
+      id
+      url
+    }
+  }
+}
+    `;
+export type SetPlanSplitterMutationFn = Apollo.MutationFunction<SetPlanSplitterMutation, SetPlanSplitterMutationVariables>;
+
+/**
+ * __useSetPlanSplitterMutation__
+ *
+ * To run a mutation, you first call `useSetPlanSplitterMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useSetPlanSplitterMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [setPlanSplitterMutation, { data, loading, error }] = useSetPlanSplitterMutation({
+ *   variables: {
+ *      planId: // value for 'planId'
+ *      splitterId: // value for 'splitterId'
+ *   },
+ * });
+ */
+export function useSetPlanSplitterMutation(baseOptions?: Apollo.MutationHookOptions<SetPlanSplitterMutation, SetPlanSplitterMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<SetPlanSplitterMutation, SetPlanSplitterMutationVariables>(SetPlanSplitterDocument, options);
+      }
+export type SetPlanSplitterMutationHookResult = ReturnType<typeof useSetPlanSplitterMutation>;
+export type SetPlanSplitterMutationResult = Apollo.MutationResult<SetPlanSplitterMutation>;
+export type SetPlanSplitterMutationOptions = Apollo.BaseMutationOptions<SetPlanSplitterMutation, SetPlanSplitterMutationVariables>;
+export const CreatePlanSplitterDocument = gql`
+    mutation CreatePlanSplitter($planId: ID!, $timeZone: String) {
+  createPlanSplitter(planId: $planId, timeZone: $timeZone) {
+    id
+    splitter {
+      id
+      url
+    }
+  }
+}
+    `;
+export type CreatePlanSplitterMutationFn = Apollo.MutationFunction<CreatePlanSplitterMutation, CreatePlanSplitterMutationVariables>;
+
+/**
+ * __useCreatePlanSplitterMutation__
+ *
+ * To run a mutation, you first call `useCreatePlanSplitterMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreatePlanSplitterMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createPlanSplitterMutation, { data, loading, error }] = useCreatePlanSplitterMutation({
+ *   variables: {
+ *      planId: // value for 'planId'
+ *      timeZone: // value for 'timeZone'
+ *   },
+ * });
+ */
+export function useCreatePlanSplitterMutation(baseOptions?: Apollo.MutationHookOptions<CreatePlanSplitterMutation, CreatePlanSplitterMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CreatePlanSplitterMutation, CreatePlanSplitterMutationVariables>(CreatePlanSplitterDocument, options);
+      }
+export type CreatePlanSplitterMutationHookResult = ReturnType<typeof useCreatePlanSplitterMutation>;
+export type CreatePlanSplitterMutationResult = Apollo.MutationResult<CreatePlanSplitterMutation>;
+export type CreatePlanSplitterMutationOptions = Apollo.BaseMutationOptions<CreatePlanSplitterMutation, CreatePlanSplitterMutationVariables>;
 export const GetMyPlansDocument = gql`
     query GetMyPlans {
   myPlans {

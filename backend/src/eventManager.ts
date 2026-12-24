@@ -1,3 +1,4 @@
+import { AppError, callApp } from './appClient';
 import { logger } from './utils/logger';
 
 // Client for Event Manager's GraphQL API (DAN-95). Journei calls it server to server with the
@@ -15,43 +16,10 @@ export const eventManagerOrigin = () =>
 export const eventUrl = (eventId: string) =>
   `${eventManagerOrigin()}/events/${encodeURIComponent(eventId)}`;
 
-const TIMEOUT_MS = 8000;
+export { AppError as EventManagerError };
 
-export class EventManagerError extends Error {
-  constructor(
-    message: string,
-    /** GraphQL error code from Event Manager, e.g. NOT_FOUND or UNAUTHENTICATED. */
-    readonly code?: string,
-  ) {
-    super(message);
-  }
-}
-
-async function call<T>(token: string, query: string, variables: Record<string, unknown>): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(graphqlUrl(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ query, variables }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-  } catch (error) {
-    throw new EventManagerError(`Event Manager is unreachable: ${(error as Error).message}`);
-  }
-  const body = (await response.json().catch(() => null)) as {
-    data?: T;
-    errors?: { message: string; extensions?: { code?: string } }[];
-  } | null;
-  if (body?.errors?.length) {
-    const [first] = body.errors;
-    throw new EventManagerError(first.message, first.extensions?.code);
-  }
-  if (!response.ok || !body?.data) {
-    throw new EventManagerError(`Event Manager answered HTTP ${response.status}`);
-  }
-  return body.data;
-}
+const call = <T>(token: string, query: string, variables: Record<string, unknown>) =>
+  callApp<T>({ name: 'Event Manager', graphqlUrl: graphqlUrl() }, token, query, variables);
 
 export interface EventInput {
   title: string;
@@ -93,7 +61,7 @@ export async function deleteEvent(token: string, id: string): Promise<void> {
   try {
     await call(token, 'mutation ($id: ID!) { deleteEvent(id: $id) }', { id });
   } catch (error) {
-    if (error instanceof EventManagerError && error.code === 'NOT_FOUND') return;
+    if (error instanceof AppError && error.code === 'NOT_FOUND') return;
     throw error;
   }
 }

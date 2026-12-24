@@ -65,6 +65,9 @@ services:
       # Its CLERK_AUTHORIZED_PARTIES must include https://${DOMAIN}.
       - EVENT_MANAGER_GRAPHQL_URL=http://event-manager-backend:4000/graphql
       - EVENT_MANAGER_URL=https://events.dantepham.site
+      # Bill Splitter's API on the same network, for what the trip really cost (DAN-144).
+      - BILL_SPLITTER_GRAPHQL_URL=http://bill-splitter-backend:4000/graphql
+      - BILL_SPLITTER_URL=https://bills.dantepham.site
     networks:
       - default
       - ecosystem

@@ -42,6 +42,104 @@ type Plan {
   "Whether the plan's activities are copied to the owner's Event Manager calendar."
   calendarSync: Boolean!
   otherCosts: [EstimatedCost!]!
+  "Where the trip's real spending is, in Bill Splitter; null until the user connects one."
+  splitter: SplitterLink
+}
+
+"A reference to a splitter in Bill Splitter. Only the id is stored, never a copy."
+type SplitterLink {
+  app: String!
+  id: ID!
+  url: String!
+}
+
+"One of the user's splitters, to connect a plan to."
+type SplitterOption {
+  id: ID!
+  name: String!
+  "yyyy-MM-dd"
+  startDate: String
+  "yyyy-MM-dd"
+  endDate: String
+}
+
+enum TripList {
+  "To get ready before leaving: documents, bookings, packing."
+  PREPARE
+  "To buy before leaving."
+  BUY_BEFORE
+  "To buy on the trip."
+  BUY_DURING
+}
+
+"Something to prepare or buy for a trip."
+type TripItem {
+  id: ID!
+  planId: ID!
+  list: TripList!
+  name: String!
+  notes: String
+  done: Boolean!
+  "Estimated cost per person in VND; null when unknown. What was really paid is in expense."
+  estimatedCost: Float
+  "What was paid for it: an expense of tripSpending. Not found there means it was deleted in Bill Splitter."
+  expense: TripItemExpense
+}
+
+"A reference to an expense in Bill Splitter."
+type TripItemExpense {
+  id: ID!
+  "One of the user's own expenses, which nobody else in the splitter sees."
+  personal: Boolean!
+}
+
+input TripItemExpenseInput {
+  id: ID!
+  personal: Boolean!
+}
+
+"What was really spent on a trip, read live from Bill Splitter. Never add it to the estimates."
+type TripSpending {
+  splitterId: ID!
+  splitterName: String!
+  url: String!
+  "ISO 4217 code of every amount here, except original."
+  currency: String!
+  memberCount: Int!
+  "What the trip has cost the user: myPersonal + myGroupShare."
+  myTotal: Float!
+  "What the user bought just for themselves."
+  myPersonal: Float!
+  "The user's part of the group's expenses, whoever paid."
+  myGroupShare: Float!
+  "Newest first."
+  expenses: [TripExpense!]!
+}
+
+type TripExpense {
+  id: ID!
+  "Bought by the user just for themselves; only they can see it."
+  personal: Boolean!
+  description: String!
+  "yyyy-MM-dd"
+  date: String!
+  amount: Float!
+  "The user's part of it."
+  myShare: Float!
+  "True while amount was converted with a daily rate."
+  estimated: Boolean!
+  "What was paid, when it was in another currency."
+  original: MoneyAmount
+  "Null for the user's own expenses."
+  paidBy: String
+  canEdit: Boolean!
+}
+
+type MoneyAmount {
+  "As people write it, e.g. 12.5."
+  amount: Float!
+  "ISO 4217 code."
+  currency: String!
 }
 
 "Where a place is on the map."
@@ -187,6 +285,13 @@ type Query {
   wardrobeItem(id: ID!): WardrobeItem!
   outfitsForPlan(planId: ID!): [Outfit!]!
 
+  "The plan's lists of things to prepare and to buy, oldest first."
+  tripItems(planId: ID!): [TripItem!]!
+  "Null when the plan has no splitter. Fails when Bill Splitter cannot be reached."
+  tripSpending(planId: ID!): TripSpending
+  "The user's splitters in Bill Splitter, newest first."
+  splitters: [SplitterOption!]!
+
   """
   The user's joined Event Manager events overlapping a time range, skipping the event of
   excludeActivityId (the activity being moved). Empty when Event Manager cannot be reached.
@@ -321,4 +426,56 @@ type Mutation {
   ): Outfit!
 
   deleteOutfit(id: ID!): Boolean!
+
+  createTripItem(
+    planId: ID!
+    list: TripList!
+    name: String!
+    notes: String
+    estimatedCost: Float
+  ): TripItem!
+
+  updateTripItem(
+    id: ID!
+    list: TripList
+    name: String
+    "Pass null to remove them."
+    notes: String
+    done: Boolean
+    "Pass null to remove it."
+    estimatedCost: Float
+    "Connect an expense that is already in the plan's splitter. Null disconnects it without deleting it."
+    expense: TripItemExpenseInput
+  ): TripItem!
+
+  "Its expense, if any, stays in Bill Splitter."
+  deleteTripItem(id: ID!): Boolean!
+
+  """
+  Save what the user paid for an item in Bill Splitter and tick it off. An item that has an expense
+  gets it changed.
+  """
+  setTripItemCost(
+    id: ID!
+    "As people write it, e.g. 12.5."
+    amount: Float!
+    "ISO 4217 code. Bill Splitter converts it at the day's rate."
+    currency: String!
+    "True: just for the user. False: split equally between everyone in the splitter."
+    personal: Boolean!
+    "yyyy-MM-dd, for a new expense. Default: today in Vietnam."
+    date: String
+  ): TripItem!
+
+  "Delete the item's expense in Bill Splitter."
+  removeTripItemCost(id: ID!): TripItem!
+
+  """
+  Connect the plan to one of the user's splitters, or disconnect it with null. Leaving a splitter
+  also disconnects the items' expenses; nothing is deleted in Bill Splitter.
+  """
+  setPlanSplitter(planId: ID!, splitterId: ID): Plan!
+
+  "Create a splitter with the plan's title and dates, and connect the plan to it."
+  createPlanSplitter(planId: ID!, "IANA name; decides the dates." timeZone: String): Plan!
 }

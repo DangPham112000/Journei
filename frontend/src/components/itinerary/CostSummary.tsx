@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { ItineraryDay, PlanPlace } from '@/lib/itinerary';
 import { formatVnd, parseVnd } from '@/lib/money';
-import { useSetOtherCostsMutation, type GetPlanQuery } from '../../__generated__/graphql';
+import { useGetTripItemsQuery, useSetOtherCostsMutation, type GetPlanQuery } from '../../__generated__/graphql';
 import { InlineCost } from './InlineCost';
 
 type OtherCosts = NonNullable<GetPlanQuery['plan']>['otherCosts'];
@@ -19,6 +19,10 @@ interface CostSummaryProps {
 /** The trip's estimated cost per person, and the costs that belong to no place. */
 export function CostSummary({ planId, days, unscheduled, otherCosts }: CostSummaryProps) {
   const [setOtherCosts] = useSetOtherCostsMutation();
+  const { data: listData } = useGetTripItemsQuery({
+    variables: { planId },
+    fetchPolicy: 'cache-and-network',
+  });
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +30,8 @@ export function CostSummary({ planId, days, unscheduled, otherCosts }: CostSumma
   const scheduledCost = days.reduce((sum, d) => sum + d.estimatedCost, 0);
   const unscheduledCost = unscheduled.reduce((sum, p) => sum + (p.estimatedCost ?? 0), 0);
   const otherCost = otherCosts.reduce((sum, c) => sum + c.amount, 0);
-  const total = scheduledCost + unscheduledCost + otherCost;
+  const listCost = listData?.tripItems.reduce((sum, i) => sum + (i.estimatedCost ?? 0), 0) ?? 0;
+  const total = scheduledCost + unscheduledCost + otherCost + listCost;
 
   const save = (costs: { name: string; amount: number }[]) =>
     setOtherCosts({
@@ -77,6 +82,12 @@ export function CostSummary({ planId, days, unscheduled, otherCosts }: CostSumma
             <div className="flex justify-between">
               <dt>Places not scheduled yet</dt>
               <dd className="tabular-nums">{formatVnd(unscheduledCost)}</dd>
+            </div>
+          )}
+          {listCost > 0 && (
+            <div className="flex justify-between">
+              <dt>Things to prepare and buy</dt>
+              <dd className="tabular-nums">{formatVnd(listCost)}</dd>
             </div>
           )}
           {otherCosts.map((cost, i) => (

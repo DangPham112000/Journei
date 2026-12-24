@@ -16,7 +16,7 @@ Run from the repo root unless noted.
 | --- | --- |
 | `pnpm install` | Install all workspace dependencies |
 | `pnpm start` | Run backend + frontend in **Mock Mode** (see below) |
-| `pnpm start:prod` | Run backend + frontend against a real MongoDB and real Google APIs (needs `.env` files) |
+| `pnpm start:prod` | Run backend + frontend against a real MongoDB and Clerk (needs `.env` files) |
 | `pnpm dev:backend` / `pnpm dev:frontend` | Run one side only (non-mock) |
 | `pnpm generate` | Regenerate GraphQL types for both packages |
 | `pnpm build:backend` / `pnpm build:frontend` | `tsc` build (backend also copies `schema.gql` to `dist/`); frontend runs `tsc -b && vite build` |
@@ -31,14 +31,14 @@ Frontend dev server is `http://localhost:5173`; backend is `http://localhost:400
 `pnpm start` sets `MOCK_MODE=true VITE_MOCK_MODE=true` and is the default way to develop without Clerk or Google credentials or a database. It works at two separate layers:
 
 - **Backend** runs `src/mock-index.ts` instead of `src/index.ts`. It starts a `mongodb-memory-server`, points `MONGODB_URI` at it, seeds data via `src/utils/seed.ts`, intercepts Google Calendar HTTP calls with `nock`, and then `require`s `index.ts`. With `MOCK_MODE=true`, the `index.ts` context skips Clerk and treats every request as the "Mock User" (`MOCK_USER` in `src/coreUsers.ts`, Clerk id `user_mock`), which `seed.ts` inserts into the in-memory `core.users`. Data is reset on every backend restart (including nodemon reloads).
-- **Frontend** `vite.config.ts` aliases `@clerk/react` and `@vis.gl/react-google-maps` to stubs in `src/__mocks__/` when `VITE_MOCK_MODE` is true. The Clerk stub is always signed in and sends no token. The maps stub draws markers and lines on a blank canvas and fakes routes and place search.
+- **Frontend** `vite.config.ts` aliases `@clerk/react` to a stub in `src/__mocks__/` when `VITE_MOCK_MODE` is true. The stub is always signed in and sends no token. The map, place search and routes need no key, so Mock Mode uses the real public services (offline, the map is blank and routes are straight lines).
 
-Application code contains no mock branches outside the `index.ts` context function; if you add a new export usage from either aliased package, add it to the matching stub too. Likewise, new models that need dev data go in `seed.ts`.
+Application code contains no mock branches outside the `index.ts` context function; if you add a new export usage from the aliased package, add it to the stub too. Likewise, new models that need dev data go in `seed.ts`.
 
 ## Environment variables
 
 - `backend/.env`: `MONGODB_URI`, `CLERK_SECRET_KEY`, `CLERK_AUTHORIZED_PARTIES` (optional, comma-separated origins allowed to use a session token), `FRONTEND_URL` (CORS origin, defaults to `http://localhost:5173`), `CLERK_PUBLISHABLE_KEY` (MCP OAuth discovery), `PORT`, `LOG_LEVEL`, `EVENT_MANAGER_GRAPHQL_URL` and `EVENT_MANAGER_URL` (calendar sync, both have production defaults).
-- `frontend/.env`: `VITE_CLERK_PUBLISHABLE_KEY`, `VITE_GOOGLE_MAPS_API_KEY`. In production these are baked into the image as Docker build args read from Doppler (`journei/prd`) with the `DOPPLER_TOKEN` GitHub secret; the Clerk key comes from Doppler's `CLERK_PUBLISHABLE_KEY` (shared with the backend).
+- `frontend/.env`: `VITE_CLERK_PUBLISHABLE_KEY`. In production it is baked into the image as a Docker build arg read from Doppler (`journei/prd`) with the `DOPPLER_TOKEN` GitHub secret; the Clerk key comes from Doppler's `CLERK_PUBLISHABLE_KEY` (shared with the backend).
 
 ## GraphQL workflow
 
@@ -67,7 +67,7 @@ To change the API: edit `schema.gql`, update `backend/src/graphql/resolvers.ts`,
 
 - `src/main.tsx` sets up Apollo, Clerk (`components/auth/ClerkWithRouter.tsx`), and the routes. `/sign-in` and `/sign-up` render Clerk's components (`pages/SignInPage.tsx`); everything else renders inside `RequireAuth` (redirects signed-out users to `/sign-in`) and `layouts/MainLayout.tsx`, which runs the `Me` query and shows Clerk's `UserButton`.
 - The main feature lives in `src/pages/plans/` (`ManagePlansPage`, `PlanDetailsPage`) with operations in `src/graphql/plans.gql`.
-- **Itinerary map (DAN-67)**: the plan page opens on the Itinerary tab (`src/components/itinerary/`): one card per day next to a Google map with numbered stops and the way between them. `src/lib/itinerary.ts` turns places and activities into days, stops and legs. `useLegRoutes` asks Google's Routes API for one route per leg (walking up to 1.2 km, driving up to 300 km, unless `ScheduledActivity.travelMode` says how the user gets there; trains and flights have no route) and the map falls back to a dashed straight line. `usePlaceFinder` looks places up with the Places API (New) to fill `Place.location`; new places are looked up right after they are added. Both APIs run in the browser with `VITE_GOOGLE_MAPS_API_KEY`, so the key must allow Maps JavaScript API, Places API (New) and Routes API.
+- **Itinerary map (DAN-67)**: the plan page opens on the Itinerary tab (`src/components/itinerary/`): one card per day next to a map with numbered stops and the way between them. `src/lib/itinerary.ts` turns places and activities into days, stops and legs. The map is **MapLibre with OpenFreeMap tiles, not Google Maps**: Google Maps Platform does not serve billing accounts in Vietnam, so do not bring it back. `useLegRoutes` asks FOSSGIS's public OSRM server for one route per leg (walking up to 1.2 km, driving up to 300 km, unless `ScheduledActivity.travelMode` says how the user gets there; trains and flights have no route), keeps it in `localStorage`, and the map falls back to a dashed straight line. `placeFinder.ts` looks places up by name with Photon (OpenStreetMap data) to fill `Place.location`: `locatePlace` accepts only a match with the same name near the destination, and new places are looked up right after they are added. These services are free, need no key, run in the browser and allow about one request per second, so send requests through `createQueue` (`openMap.ts`) and keep the attribution on the map. Links out to Google Maps are plain URLs and still work.
 - **Estimated costs and weather (DAN-67)**: `Place.estimatedCost`, `ScheduledActivity.travelCost` and `Plan.otherCosts` are estimates per person in VND, and the UI always says so; real spending belongs in Bill Splitter. Each place counts once in the totals. `useDayWeather` reads the forecast from Open-Meteo in the browser (no key, 16 days ahead), because Google's Weather API has no data for China.
 - UI primitives in `src/components/ui/` are shadcn components generated with the `base-nova` style, which is built on **Base UI**, not Radix. Composition uses the `render` prop (e.g. `<Button render={<RouterLink to="/plans" />}>`), not `asChild`. Add new primitives with the shadcn CLI per `components.json`.
 - `@/` aliases `frontend/src/`. Styling is Tailwind v3 with CSS variables defined in `src/index.css`.

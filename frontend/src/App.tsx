@@ -1,9 +1,12 @@
-import MapComponent from './components/Map';
+import { lazy, Suspense } from 'react';
 import JourneyPlanner from './components/JourneyPlanner';
 import LocationInput from './components/LocationInput';
 import { useMeQuery } from './__generated__/graphql';
 import { Navigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
+
+// The map library is large, so it loads after the page.
+const MapComponent = lazy(() => import('./components/Map'));
 
 function App() {
   const { data, loading, error } = useMeQuery();
@@ -45,7 +48,9 @@ function App() {
         </div>
 
         <div className="w-full lg:w-2/3 h-[400px] lg:h-full min-h-[400px] rounded-lg overflow-hidden border shadow-sm">
-          <MapComponent />
+          <Suspense fallback={null}>
+            <MapComponent />
+          </Suspense>
         </div>
       </div>
     </div>

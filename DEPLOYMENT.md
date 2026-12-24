@@ -126,7 +126,6 @@ Before the first deployment, you need to prepare the application directory and e
 3. Secrets come from Doppler, not a `.env` file. In Doppler project `journei`, config `prd`, set:
    - `CLERK_SECRET_KEY` = `${shared.prd.CLERK_SECRET_KEY}`
    - `CLERK_PUBLISHABLE_KEY` = `${shared.prd.CLERK_PUBLISHABLE_KEY}`
-   - `VITE_GOOGLE_MAPS_API_KEY` = your Google Maps API key (optional; maps do not load without it)
    - `DOMAIN` = `journei.yourdomain.com`
 4. Create a read-only service token on `journei/prd` for the VPS and scope it to the app directory (the deploy runs `doppler run -- docker compose up -d` there):
    ```bash
@@ -158,7 +157,7 @@ The workflows read them with `DOPPLER_TOKEN` and mask them in the logs.
 Settings → Secrets and variables → Actions → **New repository secret**:
 
 - **Name:** `DOPPLER_TOKEN`
-  - **Secret:** A read-only Doppler service token on `journei/prd` (separate from the VPS one). The build reads `CLERK_PUBLISHABLE_KEY` (passed to the frontend as `VITE_CLERK_PUBLISHABLE_KEY`) and `VITE_GOOGLE_MAPS_API_KEY` with it, and the deploy and clear-database workflows read the `VPS_*` settings.
+  - **Secret:** A read-only Doppler service token on `journei/prd` (separate from the VPS one). The build reads `CLERK_PUBLISHABLE_KEY` (passed to the frontend as `VITE_CLERK_PUBLISHABLE_KEY`) with it, and the deploy and clear-database workflows read the `VPS_*` settings.
 
 There is no personal access token: pushing images to GHCR and pulling them on the VPS use the job's own `GITHUB_TOKEN`, which expires when the job ends.
 

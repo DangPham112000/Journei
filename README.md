@@ -12,7 +12,7 @@ A web application to plan your journeys. This app allows you to choose dates for
 - Shadcn UI
 - Base UI
 - Apollo Client
-- Google Maps React (`@vis.gl/react-google-maps`)
+- MapLibre (`@vis.gl/react-maplibre`) with OpenStreetMap data: OpenFreeMap tiles, Photon place search, FOSSGIS OSRM routes (no API key)
 - Clerk (`@clerk/react`)
 
 **Backend:**
@@ -55,7 +55,7 @@ flowchart TD
 
     Backend <-->|Mongoose, user journei| Mongo
 
-    Frontend -.->|Client-side Map Data| GoogleAPIs
+    Frontend -.->|Client-side Map Data| OSM((OpenStreetMap services))
     Backend -.->|Server-side Calendar| GoogleAPIs
 ```
 
@@ -69,27 +69,13 @@ flowchart TD
 ### Prerequisites
 - Node.js (v18 or higher recommended)
 - MongoDB instance (local or MongoDB Atlas)
-- Google Cloud Project with Calendar API and Maps JavaScript API enabled.
+- Google Cloud Project with Calendar API enabled.
 
 ### Google Integration
 
-To run this application properly with its full capabilities in production (or to disable local Mock Mode), you need to configure integrations with Google APIs. This provides map interactions and user authentication with Google Calendar.
+To run this application properly with its full capabilities in production (or to disable local Mock Mode), you need to configure integrations with Google APIs. This provides user authentication with Google Calendar. The map needs no key.
 
-#### 1. Obtaining a Google Maps API Key
-This key is used by the frontend to render the interactive map and handle location coordinates.
-
-1. Go to the <a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">Google Cloud Console</a>.
-2. Create a new project or select an existing one.
-3. Navigate to **APIs & Services > Library**.
-4. Search for and enable the **Maps JavaScript API**.
-5. Go to **APIs & Services > Credentials**.
-6. Click **Create Credentials** and select **API key**.
-7. Copy the generated key.
-8. Set this as `VITE_GOOGLE_MAPS_API_KEY` in your frontend environment variables (`frontend/.env`).
-
-*(Note: It is highly recommended to restrict this API key to your specific domain or IP address in the Google Cloud Console to prevent unauthorized usage).*
-
-#### 2. Setting up Clerk (Sign-in)
+#### Setting up Clerk (Sign-in)
 Sign-in uses [Clerk](https://clerk.com). Outside Mock Mode you need a Clerk application:
 
 1. Create an application in the [Clerk dashboard](https://dashboard.clerk.com) and enable **Google** (and any other sign-in methods you want) under *User & authentication*.
@@ -117,7 +103,7 @@ We use [pnpm Workspaces](https://pnpm.io/workspaces) to manage dependencies.
 By default, `pnpm start` spins up the application in a sandboxed **Mock Mode**. You do not need any environment variables or external API keys to start working!
 - **Database:** An in-memory MongoDB instance is automatically created and seeded with a mock user (in its own `core.users`) and sample plans.
 - **Authentication:** Clerk is bypassed: the frontend stubs `@clerk/react` via a Vite alias and the backend treats every request as the seeded mock user.
-- **Maps:** Google Maps integration is mocked seamlessly via Vite aliases.
+- **Maps:** The map, place search and routes use free public OpenStreetMap services, so they work as in production.
 
 ### Production Deployment
 

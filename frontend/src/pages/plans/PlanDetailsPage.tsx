@@ -16,9 +16,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AddCategoryModal } from '../../components/AddCategoryModal';
-import { APIProvider } from '@vis.gl/react-google-maps';
 import { ItineraryView } from '../../components/itinerary/ItineraryView';
-import { usePlaceFinder } from '@/lib/usePlaceFinder';
+import { locatePlace } from '@/lib/placeFinder';
 
 const formatRange = (start: string, end: string) =>
   `${new Date(start).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })} - ${new Date(end).toLocaleTimeString([], { timeStyle: 'short' })}`;
@@ -46,14 +45,6 @@ function ConflictList({ conflicts }: { conflicts: CalendarEventFieldsFragment[] 
 }
 
 export default function PlanDetailsPage() {
-  return (
-    <APIProvider apiKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? ''}>
-      <PlanDetails />
-    </APIProvider>
-  );
-}
-
-function PlanDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
@@ -80,7 +71,6 @@ function PlanDetails() {
   // Known when the place is copied from a recommendation; otherwise looked up after adding it.
   const [recLocation, setRecLocation] = useState<{ name: string; location: PlaceLocationInput } | null>(null);
   const [setPlaceLocation] = useSetPlaceLocationMutation();
-  const findPlaces = usePlaceFinder();
 
   // Scheduling State
   const [selectedTimeRange, setSelectedTimeRange] = useState<{start: Date, end: Date} | null>(null);
@@ -166,8 +156,8 @@ function PlanDetails() {
       refetchPlaces();
       setAddModalOpen(false);
       const destination = plan.destinations.find(d => d.id === selectedDestId);
-      if (created && !location && findPlaces && destination) {
-        const [found] = await findPlaces(`${name}, ${destination.name}`, 1);
+      if (created && !location && destination) {
+        const found = await locatePlace(name, destination.name);
         if (found) {
           await setPlaceLocation({ variables: { id: created.createPlace.id, location: found.location } });
         }

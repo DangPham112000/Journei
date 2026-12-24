@@ -10,7 +10,6 @@ export default defineConfig(({ mode }) => {
 
   const mockAliases: Record<string, string> = isMockMode ? {
     '@clerk/react': path.resolve(__dirname, './src/__mocks__/@clerk/react.tsx'),
-    '@vis.gl/react-google-maps': path.resolve(__dirname, './src/__mocks__/@vis.gl/react-google-maps.tsx'),
   } : {};
 
   return {
@@ -38,6 +37,10 @@ export default defineConfig(({ mode }) => {
               if (id.includes('@clerk')) {
                 return 'clerk-vendor';
               }
+              // Left out of the shared chunks: the map loads only on pages that show it
+              if (id.includes('maplibre')) {
+                return;
+              }
               if (id.includes('react-dom')) {
                 return 'react-dom-vendor';
               }
@@ -55,9 +58,6 @@ export default defineConfig(({ mode }) => {
               }
               if (id.includes('@apollo')) {
                 return 'apollo-vendor';
-              }
-              if (id.includes('@vis.gl')) {
-                return 'google-vendor';
               }
               if (id.includes('shadcn') || id.includes('@base-ui') || id.includes('lucide-react') || id.includes('tailwind') || id.includes('clsx')) {
                 return 'ui-vendor';

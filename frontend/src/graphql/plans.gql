@@ -18,6 +18,10 @@ query GetPlan($id: ID!) {
     startDate
     endDate
     calendarSync
+    otherCosts {
+      name
+      amount
+    }
     destinations {
       id
       name
@@ -66,6 +70,13 @@ mutation DeletePlan($id: ID!) {
   deletePlan(id: $id)
 }
 
+fragment PlaceLocationFields on PlaceLocation {
+  lat
+  lng
+  address
+  googlePlaceId
+}
+
 query GetPlacesForPlan($planId: ID!) {
   placesForPlan(planId: $planId) {
     id
@@ -74,6 +85,10 @@ query GetPlacesForPlan($planId: ID!) {
     reviewLinks
     notes
     visitStatus
+    estimatedCost
+    location {
+      ...PlaceLocationFields
+    }
     destination {
       id
       name
@@ -92,6 +107,9 @@ query GetRecommendedPlaces($destinationId: ID!) {
     priceRange
     reviewLinks
     notes
+    location {
+      ...PlaceLocationFields
+    }
     category {
       id
       name
@@ -107,6 +125,7 @@ mutation CreatePlace(
   $priceRange: String
   $reviewLinks: [String!]
   $notes: String
+  $location: PlaceLocationInput
 ) {
   createPlace(
     name: $name
@@ -116,6 +135,7 @@ mutation CreatePlace(
     priceRange: $priceRange
     reviewLinks: $reviewLinks
     notes: $notes
+    location: $location
   ) {
     id
     name
@@ -127,6 +147,8 @@ query GetScheduledActivitiesForPlan($planId: ID!) {
     id
     startTime
     endTime
+    travelMode
+    travelCost
     calendarEvent {
       id
       url
@@ -170,6 +192,15 @@ mutation UpdatePlaceVisitStatus($id: ID!, $visitStatus: String!) {
   }
 }
 
+mutation SetPlaceLocation($id: ID!, $location: PlaceLocationInput) {
+  updatePlace(id: $id, location: $location) {
+    id
+    location {
+      ...PlaceLocationFields
+    }
+  }
+}
+
 mutation CreateCategory($name: String!) {
   createCategory(name: $name) {
     id
@@ -193,6 +224,37 @@ mutation UpdateScheduledActivity($id: ID!, $placeId: ID, $startTime: String, $en
       id
       name
     }
+  }
+}
+
+mutation SetEstimatedCost($id: ID!, $estimatedCost: Float) {
+  updatePlace(id: $id, estimatedCost: $estimatedCost) {
+    id
+    estimatedCost
+  }
+}
+
+mutation SetTravelCost($id: ID!, $travelCost: Float) {
+  updateScheduledActivity(id: $id, travelCost: $travelCost) {
+    id
+    travelCost
+  }
+}
+
+mutation SetOtherCosts($id: ID!, $otherCosts: [EstimatedCostInput!]!) {
+  updatePlan(id: $id, otherCosts: $otherCosts) {
+    id
+    otherCosts {
+      name
+      amount
+    }
+  }
+}
+
+mutation SetTravelMode($id: ID!, $travelMode: TravelMode) {
+  updateScheduledActivity(id: $id, travelMode: $travelMode) {
+    id
+    travelMode
   }
 }
 

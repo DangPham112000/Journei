@@ -65,7 +65,7 @@ export function InlineCost({ value, label, onSave }: InlineCostProps) {
             setDraft(null);
           }
         }}
-        className="h-6 w-28 rounded border border-input bg-background px-1.5 outline-none focus-visible:border-ring"
+        className="h-6 w-28 rounded-md border border-input bg-background px-1.5 outline-none focus-visible:border-ring"
       />
       {error && <span className="text-destructive">{error}</span>}
     </span>

@@ -93,7 +93,7 @@ export function ItineraryView({ plan, places, activities }: ItineraryViewProps) 
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(340px,2fr)_3fr]">
-      <div className="sticky top-14 z-10 h-[42vh] overflow-hidden rounded-xl border bg-muted lg:top-[4.5rem] lg:order-2 lg:h-[calc(100vh-16rem)] lg:min-h-[420px]">
+      <div className="glass sticky top-14 z-10 h-[42vh] overflow-hidden rounded-3xl lg:top-[4.5rem] lg:order-2 lg:h-[calc(100vh-16rem)] lg:min-h-[420px]">
         <Suspense fallback={null}>
           <ItineraryMap
             days={days}
@@ -117,7 +117,7 @@ export function ItineraryView({ plan, places, activities }: ItineraryViewProps) 
           otherCosts={plan.otherCosts}
         />
         {missing.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-3xl bg-warning-soft p-3.5 text-sm text-warning">
             <span className="flex items-center gap-2">
               <MapPin className="size-4 shrink-0" />
               {missing.length} {missing.length === 1 ? 'place is' : 'places are'} not on the map yet
@@ -150,8 +150,8 @@ export function ItineraryView({ plan, places, activities }: ItineraryViewProps) 
         ))}
 
         {unscheduled.length > 0 && (
-          <details className="group rounded-xl border bg-card">
-            <summary className="flex cursor-pointer list-none items-center justify-between rounded-xl p-3 text-sm hover:bg-muted/50">
+          <details className="group glass rounded-3xl">
+            <summary className="flex cursor-pointer list-none items-center justify-between rounded-3xl p-3.5 text-sm transition-colors hover:bg-muted">
               <span>
                 <span className="font-semibold">Not scheduled yet</span>{' '}
                 <span className="text-muted-foreground">
@@ -160,7 +160,7 @@ export function ItineraryView({ plan, places, activities }: ItineraryViewProps) 
               </span>
               <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
             </summary>
-            <ul className="flex flex-col gap-3 px-3 pb-3">
+            <ul className="flex flex-col gap-3 px-3.5 pb-3.5">
               {unscheduled.map((place) => (
                 <li key={place.id}>
                   <div className="font-medium">{place.name}</div>

@@ -56,9 +56,9 @@ export default function WardrobePage() {
   };
 
   return (
-    <div className="container mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6 md:py-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-5 md:py-8">
       <div>
-        <h1 className="text-2xl font-bold md:text-3xl">Wardrobe</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">Wardrobe</h1>
         <p className="text-sm text-muted-foreground">
           {items.length > 0
             ? `${items.length} ${items.length === 1 ? 'item' : 'items'}. Click a value to change it.`
@@ -69,8 +69,8 @@ export default function WardrobePage() {
       <AddItemForm />
 
       {groupItems(items).map(({ value, label, Icon, items: group }) => (
-        <section key={value} className="rounded-xl border bg-card">
-          <h2 className="flex items-center gap-2 px-3 pt-3 text-sm font-semibold">
+        <section key={value} className="glass overflow-hidden rounded-3xl">
+          <h2 className="flex items-center gap-2 px-4 pt-3.5 text-sm font-semibold">
             <Icon className="size-4 text-muted-foreground" /> {label}
           </h2>
           <ul className="divide-y">

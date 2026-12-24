@@ -3,7 +3,7 @@ import { SignIn, SignUp } from '@clerk/react';
 /** Full-screen Clerk sign-in / sign-up. */
 export default function SignInPage({ mode = 'sign-in' }: { mode?: 'sign-in' | 'sign-up' }) {
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50">
+    <div className="flex min-h-dvh items-center justify-center p-4">
       {mode === 'sign-in' ? (
         <SignIn routing="path" path="/sign-in" />
       ) : (

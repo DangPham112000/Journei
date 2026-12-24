@@ -82,7 +82,7 @@ export function InlineText({
           }
         }}
         className={cn(
-          'min-w-0 rounded border border-input bg-background px-1.5 py-0.5 outline-none focus-visible:border-ring',
+          'min-w-0 rounded-md border border-input bg-background px-1.5 py-0.5 outline-none focus-visible:border-ring',
           inputMode === 'numeric' ? 'w-14' : 'w-56',
           className,
         )}

@@ -20,8 +20,8 @@ const JourneyPlanner: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col gap-4 p-4 bg-white rounded-lg shadow-sm border">
-      <h2 className="text-xl font-semibold text-gray-800">
+    <div className="flex flex-col gap-4 p-4 glass rounded-3xl">
+      <h2 className="text-xl font-semibold">
         Plan Your Journey
       </h2>
 

@@ -8,7 +8,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { useNavigate } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AddDestinationModal } from '../../components/AddDestinationModal';
@@ -115,11 +114,11 @@ export default function ManagePlansPage() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-6 md:py-8 max-w-7xl">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
-        <h1 className="text-2xl md:text-3xl font-bold">Manage My Plans</h1>
-        <Button onClick={handleCreateOpen} className="w-full sm:w-auto">
-          <Plus className="mr-2 h-4 w-4" /> Create Plan
+    <div className="mx-auto w-full max-w-7xl px-4 py-5 md:py-8">
+      <div className="mb-5 flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">My plans</h1>
+        <Button size="lg" className="px-4" onClick={handleCreateOpen}>
+          <Plus /> Create plan
         </Button>
       </div>
 
@@ -131,7 +130,7 @@ export default function ManagePlansPage() {
               onClick={() => navigate(`/plans/${plan.id}`)}
             />
             <div className="absolute top-2 right-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-              <Button size="icon" variant="destructive" className="h-8 w-8 rounded-full shadow-sm" onClick={(e) => {
+              <Button size="icon" variant="destructive" aria-label={`Delete ${plan.title}`} onClick={(e) => {
                 e.stopPropagation();
                 handleDeleteClick(plan.id);
               }}>
@@ -143,18 +142,22 @@ export default function ManagePlansPage() {
       </div>
 
       {(!data?.myPlans || data.myPlans.length === 0) && (
-        <p className="text-muted-foreground mt-4 text-sm md:text-base">You haven't created any plans yet.</p>
+        <div className="glass flex flex-col items-center gap-2 rounded-3xl px-6 py-12 text-center">
+          <h2 className="font-semibold">No plans yet</h2>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            Ask your assistant, for example "Plan 3 days in Da Nang", or create a plan yourself.
+          </p>
+        </div>
       )}
 
       <Dialog open={createModalOpen} onOpenChange={(open) => !open && handleCreateClose()}>
-        <DialogContent className="sm:max-w-[700px] h-[90vh] sm:h-auto flex flex-col p-0">
-          <DialogHeader className="p-6 pb-2">
-            <DialogTitle>Create New Plan</DialogTitle>
+        <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create plan</DialogTitle>
             <DialogDescription>Plan your next journey.</DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col md:flex-row flex-grow">
-              <ScrollArea className="flex-1 px-6 md:border-r">
-                <div className="grid gap-4 py-4 pr-2">
+          <div className="-mx-1 min-h-0 overflow-y-auto px-1">
+                <div className="grid gap-4 py-1">
                   <div className="grid gap-2">
                     <Label htmlFor="title" className={errors.title ? "text-destructive" : ""}>Title</Label>
                     <Input id="title" value={title} onChange={e => { setTitle(e.target.value); setErrors(prev => ({...prev, title: undefined})); }} placeholder="e.g. Summer in Da Lat" aria-invalid={!!errors.title} className={errors.title ? "border-destructive focus-visible:ring-destructive/50" : ""} />
@@ -173,7 +176,7 @@ export default function ManagePlansPage() {
                           }
                         }}
                       >
-                        <SelectTrigger className={cn("flex-grow", errors.destination && "border-destructive ring-destructive/20")}>
+                        <SelectTrigger className={cn("grow", errors.destination && "border-destructive ring-destructive/20")}>
                           <SelectValue placeholder="Select a destination" className={cn(!selectedDestinations[0] && "text-muted-foreground")}>
                             {selectedDestinations[0] ? destData?.destinations.find(d => d.id === selectedDestinations[0])?.name : "Select a destination"}
                           </SelectValue>
@@ -197,7 +200,7 @@ export default function ManagePlansPage() {
                       <input
                         type="datetime-local"
                         className={cn(
-                          "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm pl-9",
+                          "flex h-9 w-full rounded-xl border border-input bg-transparent py-1 pr-3 pl-9 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30",
                           !startDate && "text-muted-foreground",
                           errors.startDate && "border-destructive focus-visible:ring-destructive/50"
                         )}
@@ -219,7 +222,7 @@ export default function ManagePlansPage() {
                         type="datetime-local"
                         min={startDate ? new Date(startDate.getTime() - startDate.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : undefined}
                         className={cn(
-                          "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm pl-9",
+                          "flex h-9 w-full rounded-xl border border-input bg-transparent py-1 pr-3 pl-9 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30",
                           !endDate && "text-muted-foreground",
                           errors.endDate && "border-destructive focus-visible:ring-destructive/50"
                         )}
@@ -233,17 +236,8 @@ export default function ManagePlansPage() {
                     {errors.endDate && <p className="text-sm text-destructive">{errors.endDate}</p>}
                   </div>
                 </div>
-              </ScrollArea>
-
-              <div className="flex-1 p-6 flex flex-col items-center justify-center bg-gray-50 hidden md:flex">
-                  <div className="text-center text-muted-foreground">
-                      <CalendarIcon className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                      <p>Google Calendar integration not configured.</p>
-                      <p className="text-xs mt-2">Checking for schedule conflicts...</p>
-                  </div>
-              </div>
           </div>
-          <DialogFooter className="p-6 pt-4 border-t">
+          <DialogFooter>
             <div className="flex gap-2 w-full sm:w-auto sm:justify-end">
               <Button variant="outline" className="flex-1 sm:flex-none" onClick={handleCreateClose}>Cancel</Button>
               <Button className="flex-1 sm:flex-none" onClick={handleCreateSubmit}>Create</Button>
@@ -253,12 +247,12 @@ export default function ManagePlansPage() {
       </Dialog>
 
       <Dialog open={deleteModalOpen} onOpenChange={(open) => !open && handleCancelDelete()}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Confirm Delete</DialogTitle>
-            <DialogDescription>Are you sure you want to delete this plan? All places and schedules will be permanently lost.</DialogDescription>
+            <DialogTitle>Delete this plan?</DialogTitle>
+            <DialogDescription>All its places and schedules are lost. This cannot be undone.</DialogDescription>
           </DialogHeader>
-          <DialogFooter className="flex gap-2 w-full sm:w-auto sm:justify-end mt-4">
+          <DialogFooter>
             <Button variant="outline" className="flex-1 sm:flex-none" onClick={handleCancelDelete}>Cancel</Button>
             <Button variant="destructive" className="flex-1 sm:flex-none" onClick={handleConfirmDelete}>Delete</Button>
           </DialogFooter>

@@ -74,7 +74,8 @@ To change the API: edit `schema.gql`, update `backend/src/graphql/resolvers.ts`,
 - **Wardrobe (DAN-143)**: `/wardrobe` (`src/pages/wardrobe/`, `src/components/wardrobe/`) edits items in place, and each day card of the itinerary shows its outfits (`DayOutfits`).
 - **Links to other sites** take `target="_blank"` and `onClick={openInSafari}` (`src/lib/openInSafari.ts`), so that they open Safari from the iPhone Home Screen app. Show free text that may hold web addresses with `LinkedText`. Both are copied from Event Manager.
 - UI primitives in `src/components/ui/` are shadcn components generated with the `base-nova` style, which is built on **Base UI**, not Radix. Composition uses the `render` prop (e.g. `<Button render={<RouterLink to="/plans" />}>`), not `asChild`. Add new primitives with the shadcn CLI per `components.json`.
-- `@/` aliases `frontend/src/`. Styling is Tailwind v3 with CSS variables defined in `src/index.css`.
+- `@/` aliases `frontend/src/`. Styling is Tailwind v4 (`@tailwindcss/vite`, no config file); the theme is in `src/index.css`.
+- **Look**: the ecosystem's shared "liquid glass" style, light or dark by the system setting. Tokens and the `glass*` utilities in `src/index.css` are copied from Bill Splitter, so keep them in sync. Use tokens (`text-muted-foreground`, `text-warning`, `bg-primary-soft`), never fixed colours such as `gray-*` or `bg-white`, except on the map, which is always light. Cards and panes are `glass rounded-3xl`; only dialogs and pickers blur (`glass-popup`). Links in text use `text-primary-soft-foreground`.
 - `tsconfig.app.json` enables `verbatimModuleSyntax`, `erasableSyntaxOnly`, and `noUnusedLocals`/`noUnusedParameters`, so use `import type` for type-only imports and avoid enums and parameter properties; the build fails otherwise.
 
 ### Unfinished / legacy areas

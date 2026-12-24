@@ -314,7 +314,7 @@ export function ItineraryMap({
                   {stops.map((s) => s.number).join('·')}
                 </span>
                 {day === openDay && (
-                  <span className="absolute top-full mt-1 w-max max-w-40 truncate rounded bg-white/95 px-1.5 py-0.5 text-xs font-medium text-gray-900 shadow">
+                  <span className="absolute top-full mt-1 w-max max-w-40 truncate rounded-full bg-white/95 px-1.5 py-0.5 text-xs font-medium text-gray-900 shadow">
                     {stops[0].place.name}
                   </span>
                 )}

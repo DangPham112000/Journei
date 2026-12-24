@@ -63,7 +63,7 @@ export function ItemPhoto({ item }: { item: WardrobeItem }) {
         disabled={busy}
         aria-label={item.thumbnail ? `See the photo of ${item.name}` : `Add a photo of ${item.name}`}
         onClick={item.thumbnail ? () => setOpen(true) : chooseFile}
-        className="flex size-14 items-center justify-center overflow-hidden rounded-lg border bg-muted/50 text-muted-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+        className="flex size-14 items-center justify-center overflow-hidden rounded-2xl border bg-muted text-muted-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
       >
         {busy ? (
           <Loader2 className="size-4 animate-spin" />

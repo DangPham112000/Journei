@@ -31,7 +31,7 @@ export function DayOutfits({ planId, day, outfits }: DayOutfitsProps) {
   };
 
   return (
-    <div className="mb-3 rounded-lg bg-muted/60 p-2.5 text-sm">
+    <div className="mb-3 rounded-2xl bg-muted p-3 text-sm">
       <div className="flex items-center justify-between gap-2">
         <h4 className="flex items-center gap-1.5 font-medium">
           <Shirt className="size-4 shrink-0" /> What to wear
@@ -55,7 +55,7 @@ export function DayOutfits({ planId, day, outfits }: DayOutfitsProps) {
               )}
               <ul className="flex flex-wrap gap-1 py-1">
                 {sortItems(outfit.items).map((item) => (
-                  <li key={item.id} className="flex items-center gap-1.5 rounded-full border bg-background px-2 py-0.5 text-xs">
+                  <li key={item.id} className="flex items-center gap-1.5 rounded-full border bg-card px-2 py-0.5 text-xs">
                     {item.thumbnail && (
                       <img src={item.thumbnail} alt="" className="-ml-1 size-6 rounded-full object-cover" />
                     )}
@@ -63,7 +63,7 @@ export function DayOutfits({ planId, day, outfits }: DayOutfitsProps) {
                   </li>
                 ))}
               </ul>
-              {outfit.note && <p className="whitespace-pre-line text-gray-700">{outfit.note}</p>}
+              {outfit.note && <p className="whitespace-pre-line text-foreground/85">{outfit.note}</p>}
             </div>
             <Button variant="ghost" size="icon" aria-label={`Edit outfit: ${name}`} onClick={() => setEditing(outfit)}>
               <Pencil className="size-3.5" />

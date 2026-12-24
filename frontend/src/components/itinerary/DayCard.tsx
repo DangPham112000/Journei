@@ -88,7 +88,7 @@ function LegRow({
         aria-label="How you get to the next stop"
         value={leg.chosenMode ?? ''}
         onChange={(e) => onSetTravelMode(leg.toStopId, (e.target.value || null) as TravelMode | null)}
-        className="cursor-pointer rounded bg-transparent py-0.5 hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+        className="cursor-pointer rounded-md bg-transparent py-0.5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
       >
         <option value="">
           {`Auto${leg.chosenMode ? '' : `: ${TRAVEL_MODES.find((m) => m.value === leg.mode)?.label.toLowerCase() ?? 'far'}`}`}
@@ -129,14 +129,14 @@ export function PlaceDetails({
             target="_blank"
             rel="noreferrer"
             onClick={openInSafari}
-            className="inline-flex items-center gap-1 text-blue-600 hover:underline"
+            className="inline-flex items-center gap-1 text-primary-soft-foreground hover:underline"
           >
             Google Maps <ExternalLink className="size-3" />
           </a>
         )}
       </div>
       {place.notes && (
-        <p className="whitespace-pre-line text-gray-700">
+        <p className="whitespace-pre-line text-foreground/85">
           <LinkedText text={place.notes} />
         </p>
       )}
@@ -155,7 +155,7 @@ export function PlaceDetails({
             target="_blank"
             rel="noreferrer"
             onClick={openInSafari}
-            className="inline-flex items-center gap-1 text-blue-600 hover:underline"
+            className="inline-flex items-center gap-1 text-primary-soft-foreground hover:underline"
           >
             Link {i + 1} <ExternalLink className="size-3" />
           </a>
@@ -165,7 +165,7 @@ export function PlaceDetails({
           onClick={() => onSetLocation(place)}
           className={cn(
             'inline-flex items-center gap-1 text-left hover:underline',
-            place.location ? 'text-muted-foreground' : 'font-medium text-amber-700',
+            place.location ? 'text-muted-foreground' : 'font-medium text-warning',
           )}
         >
           <MapPin className="size-3 shrink-0" />
@@ -205,7 +205,7 @@ function StopRow({
   }, [active]);
 
   return (
-    <li ref={ref} className="scroll-mb-4 scroll-mt-[calc(42vh+5rem)] lg:scroll-mt-20">
+    <li ref={ref} className="scroll-mb-4 scroll-mt-[calc(42vh+5.5rem)] lg:scroll-mt-20">
       {leg && (
         <div className="ml-[13px] border-l-2 border-dotted pl-6" style={{ borderColor: color }}>
           <LegRow stop={stop} leg={leg} routes={routes} onSetTravelMode={onSetTravelMode} />
@@ -217,7 +217,7 @@ function StopRow({
           Getting here: <TravelCost stop={stop} />
         </div>
       )}
-      <div className={cn('flex gap-3 rounded-lg py-1.5', active && 'bg-muted')}>
+      <div className={cn('flex gap-3 rounded-xl py-1.5', active && 'bg-muted')}>
         <div className="flex w-7 shrink-0 flex-col items-center">
           <span
             className="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
@@ -291,14 +291,14 @@ export function DayCard({
   ].filter(Boolean);
 
   return (
-    <section className={cn('rounded-xl border bg-card', open && 'shadow-sm')}>
+    <section className="glass rounded-3xl">
       <h3>
         <button
           type="button"
           aria-expanded={open}
           aria-controls={contentId}
           onClick={onToggle}
-          className="flex w-full items-start gap-3 rounded-xl p-3 text-left hover:bg-muted/50"
+          className="flex w-full items-start gap-3 rounded-3xl p-3.5 text-left transition-colors hover:bg-muted"
         >
           <span
             className="mt-0.5 h-10 w-1.5 shrink-0 rounded-full"
@@ -342,7 +342,7 @@ export function DayCard({
       </h3>
 
       {open && (
-        <div id={contentId} className="px-3 pb-3">
+        <div id={contentId} className="px-3.5 pb-3.5">
           <DayOutfits planId={planId} day={day} outfits={outfits} />
           {directions && (
             <Button

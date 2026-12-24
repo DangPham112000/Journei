@@ -10,6 +10,17 @@ import { registerTools } from './tools';
 /** Public origin of the app (nginx serves the frontend and /mcp on the same origin). */
 const publicOrigin = () => (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
 
+/** What an agent has to know before it picks a tool. */
+const instructions = () =>
+  [
+    'Journei: the trip plans and wardrobe of the signed-in user.',
+    `Current time: ${new Date().toISOString()}. Send times as ISO 8601 with an offset.`,
+    'Costs are estimates per person in VND; money already spent belongs in Bill Splitter.',
+    'To suggest what to wear: call get_outfit_context, choose from the wardrobe for each day by feels-like temperature, rain or snow, wind, what the stops involve (walking, skiing, a nice dinner) and colours that look good in the scenery, tell the user, then save with upsert_outfit.',
+    'Dress in layers where outdoor cold meets heated rooms, mind that few clothes means wearing them again, and include the electronics the day needs. Say plainly when the wardrobe lacks something the weather calls for; never invent items.',
+    'Nothing can be deleted from here: that is done in the app.',
+  ].join('\n');
+
 /**
  * The Clerk Frontend API host, which is the OAuth authorization server. It is encoded in the
  * publishable key (base64 of "<host>$").
@@ -60,7 +71,7 @@ export function createMcpRouter(): Router {
     }
 
     // Stateless: a fresh server per request, so nothing is shared between users.
-    const server = new McpServer({ name: 'journei', version: '1.0.0' });
+    const server = new McpServer({ name: 'journei', version: '1.0.0' }, { instructions: instructions() });
     registerTools(server, user);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on('close', () => {

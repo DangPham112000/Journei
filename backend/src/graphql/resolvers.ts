@@ -4,6 +4,8 @@ import { Destination } from '../models/Destination';
 import { Plan } from '../models/Plan';
 import { Place } from '../models/Place';
 import { ScheduledActivity } from '../models/ScheduledActivity';
+import { Outfit } from '../models/Outfit';
+import { WardrobeItem } from '../models/WardrobeItem';
 import { removeActivityEvents, sessionToken, syncActivity, syncPlan } from '../calendarSync';
 import { eventUrl, findConflicts, logEventManagerFailure, type CalendarEvent } from '../eventManager';
 import dotenv from 'dotenv';
@@ -37,6 +39,31 @@ async function calendarConflicts(
 /** Activities of the given places, with their calendar links, before they are deleted. */
 const activitiesOfPlaces = (placeIds: unknown[]) =>
   ScheduledActivity.find({ placeId: { $in: placeIds } }).select('calendarEvent');
+
+const requireOwnPlan = async (planId: unknown, context: any) => {
+  const plan = await Plan.findById(planId);
+  if (!plan || plan.userId.toString() !== context.user.id) throw new Error('Not authorized');
+  return plan;
+};
+
+const requireOwnItem = async (id: string, context: any) => {
+  const item = await WardrobeItem.findOne({ _id: id, userId: context.user.id });
+  if (!item) throw new Error('Wardrobe item not found');
+  return item;
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Plan dates are instants, so the user's time zone can put a day one off the UTC date. */
+function checkPlanDay(date: string, plan: { startDate: Date; endDate: Date }) {
+  const day = new Date(`${date}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(day.getTime()) || !day.toISOString().startsWith(date)) {
+    throw new Error('date must be a real day written as yyyy-MM-dd');
+  }
+  if (day.getTime() < plan.startDate.getTime() - DAY_MS || day.getTime() > plan.endDate.getTime() + DAY_MS) {
+    throw new Error("date must be within the plan's dates");
+  }
+}
 
 export const resolvers = {
   Query: {
@@ -106,6 +133,15 @@ export const resolvers = {
         .sort({ startTime: 1 });
     }),
 
+    wardrobe: requireAuth(async (_: any, __: any, context: any) => {
+      return await WardrobeItem.find({ userId: context.user.id }).sort({ type: 1, name: 1 });
+    }),
+
+    outfitsForPlan: requireAuth(async (_: any, { planId }: { planId: string }, context: any) => {
+      await requireOwnPlan(planId, context);
+      return await Outfit.find({ planId }).populate('itemIds').sort({ date: 1, createdAt: 1 });
+    }),
+
     calendarConflicts: requireAuth(async (_: any, args: any, context: any) => {
       let excludeEventId: string | undefined;
       if (args.excludeActivityId) {
@@ -129,6 +165,15 @@ export const resolvers = {
     id: (parent: any) => parent._id || parent.id,
     destination: (parent: any) => parent.destinationId,
     category: (parent: any) => parent.categoryId,
+  },
+
+  WardrobeItem: {
+    id: (parent: any) => parent._id || parent.id,
+  },
+
+  Outfit: {
+    id: (parent: any) => parent._id || parent.id,
+    items: (parent: any) => parent.itemIds,
   },
 
   ScheduledActivity: {
@@ -202,6 +247,7 @@ export const resolvers = {
       await removeActivityEvents(await activitiesOfPlaces(placeIds), sessionToken(context));
       await ScheduledActivity.deleteMany({ placeId: { $in: placeIds } });
       await Place.deleteMany({ planId: id });
+      await Outfit.deleteMany({ planId: id });
       await Plan.findByIdAndDelete(id);
       return true;
     }),
@@ -347,6 +393,62 @@ export const resolvers = {
 
       await removeActivityEvents([activity], sessionToken(context));
       await ScheduledActivity.findByIdAndDelete(id);
+      return true;
+    }),
+
+    createWardrobeItem: requireAuth(async (_: any, args: any, context: any) => {
+      return await WardrobeItem.create({
+        userId: context.user.id,
+        name: args.name,
+        type: args.type,
+        color: args.color ?? null,
+        warmth: args.warmth ?? null,
+        waterproof: args.waterproof ?? false,
+        quantity: args.quantity ?? 1,
+        notes: args.notes ?? null,
+      });
+    }),
+
+    updateWardrobeItem: requireAuth(async (_: any, args: any, context: any) => {
+      const item = await requireOwnItem(args.id, context);
+      // Null clears an optional field, and leaves a required one as it is.
+      if (args.name != null) item.name = args.name;
+      if (args.type != null) item.type = args.type;
+      if (args.waterproof != null) item.waterproof = args.waterproof;
+      if (args.quantity != null) item.quantity = args.quantity;
+      if (args.color !== undefined) item.color = args.color;
+      if (args.warmth !== undefined) item.warmth = args.warmth;
+      if (args.notes !== undefined) item.notes = args.notes;
+      return await item.save();
+    }),
+
+    deleteWardrobeItem: requireAuth(async (_: any, { id }: { id: string }, context: any) => {
+      const item = await requireOwnItem(id, context);
+      await Outfit.updateMany({ itemIds: item._id }, { $pull: { itemIds: item._id } });
+      await item.deleteOne();
+      return true;
+    }),
+
+    upsertOutfit: requireAuth(async (_: any, args: any, context: any) => {
+      const plan = await requireOwnPlan(args.planId, context);
+      checkPlanDay(args.date, plan);
+      const itemIds = [...new Set<string>(args.itemIds)];
+      if (itemIds.length === 0) throw new Error('Choose at least one item');
+      const owned = await WardrobeItem.countDocuments({ _id: { $in: itemIds }, userId: context.user.id });
+      if (owned !== itemIds.length) throw new Error('Some items are not in your wardrobe');
+
+      return await Outfit.findOneAndUpdate(
+        { planId: plan._id, date: args.date, occasion: (args.occasion ?? '').trim() },
+        { $set: { itemIds, note: args.note ?? null } },
+        { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
+      ).populate('itemIds');
+    }),
+
+    deleteOutfit: requireAuth(async (_: any, { id }: { id: string }, context: any) => {
+      const outfit = await Outfit.findById(id);
+      if (!outfit) throw new Error('Outfit not found');
+      await requireOwnPlan(outfit.planId, context);
+      await outfit.deleteOne();
       return true;
     }),
   },

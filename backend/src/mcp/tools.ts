@@ -4,6 +4,8 @@ import type { AuthUser } from '../auth';
 import { resolvers } from '../graphql/resolvers';
 import { Place } from '../models/Place';
 import { TRAVEL_MODES } from '../models/ScheduledActivity';
+import { WARDROBE_ITEM_TYPES, WARMTHS } from '../models/WardrobeItem';
+import { buildOutfitDays } from '../outfitContext';
 
 // Tools reuse the GraphQL resolvers so ownership checks (walking up to the owning plan) stay in
 // one place. Delete operations are intentionally not exposed: an agent could call them by mistake.
@@ -35,6 +37,56 @@ const estimatedCost = cost.describe(
 const travelCost = cost.describe(
   'Estimated cost per person in VND of getting here from the previous stop, e.g. a taxi or a train ticket.',
 );
+
+const itemFields = {
+  name: z.string().trim().min(1).describe('What the user calls it, specific enough to tell it apart, e.g. "Uniqlo black down jacket"'),
+  type: z
+    .enum(WARDROBE_ITEM_TYPES)
+    .describe('BASE_LAYER is thermal underwear; ONE_PIECE a dress or jumpsuit; ACCESSORY hats, scarves, gloves, socks, glasses; ELECTRONICS cameras, chargers, power banks'),
+  color: z.string().describe('Main colour, used to match items and the scenery'),
+  warmth: z.enum(WARMTHS).describe('How warm it keeps the wearer. Leave out for electronics, bags, or when unsure'),
+  waterproof: z.boolean().describe('Keeps rain and wet snow out. Default false'),
+  quantity: z.number().int().min(1).describe('How many the user has. Default 1'),
+  notes: z.string().describe('Anything else that matters when choosing: material, fit, battery life, occasions it suits'),
+};
+
+const newItem = z.object({
+  name: itemFields.name,
+  type: itemFields.type,
+  color: itemFields.color.optional(),
+  warmth: itemFields.warmth.optional(),
+  waterproof: itemFields.waterproof.optional(),
+  quantity: itemFields.quantity.optional(),
+  notes: itemFields.notes.optional(),
+});
+
+const timeZoneName = z.string().refine((timeZone) => {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}, 'Not an IANA time zone');
+
+const itemView = (item: any) => ({
+  id: String(item._id),
+  name: item.name,
+  type: item.type,
+  color: item.color,
+  warmth: item.warmth,
+  waterproof: item.waterproof,
+  quantity: item.quantity,
+  notes: item.notes,
+});
+
+const outfitView = (outfit: any) => ({
+  id: String(outfit._id),
+  date: outfit.date,
+  occasion: outfit.occasion,
+  items: outfit.itemIds.map((i: any) => ({ id: String(i._id), name: i.name })),
+  note: outfit.note,
+});
 
 const toResult = (data: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
@@ -238,5 +290,120 @@ export function registerTools(server: McpServer, user: AuthUser) {
     runWith(({ activityId, ...rest }: { activityId: string; [k: string]: unknown }) =>
       M.updateScheduledActivity(null, { id: activityId, ...rest }, ctx),
     ),
+  );
+
+  server.registerTool(
+    'list_wardrobe_items',
+    {
+      description:
+        "List what the signed-in user owns and may take on a trip: clothes, shoes, accessories, bags and electronics.",
+      annotations: { readOnlyHint: true },
+    },
+    run(async () => (await Q.wardrobe(null, {}, ctx)).map(itemView)),
+  );
+
+  server.registerTool(
+    'create_wardrobe_items',
+    {
+      description:
+        'Add one or more items to the wardrobe, for example from a list or photos the user sent. Only add what the user really owns. An item with the same name as an existing one is skipped and returned under duplicates; send it again with allowDuplicate only if the user says it is a different one.',
+      inputSchema: {
+        items: z.array(newItem).min(1).max(100),
+        allowDuplicate: z.boolean().optional().describe('Default false'),
+      },
+    },
+    runWith(async ({ items, allowDuplicate }: { items: z.infer<typeof newItem>[]; allowDuplicate?: boolean }) => {
+      const keyOf = (name: string) => name.trim().toLowerCase();
+      const known = new Set<string>((await Q.wardrobe(null, {}, ctx)).map((i: any) => keyOf(i.name)));
+      const created = [];
+      const duplicates = [];
+      for (const item of items) {
+        if (!allowDuplicate && known.has(keyOf(item.name))) {
+          duplicates.push(item.name);
+          continue;
+        }
+        created.push(itemView(await M.createWardrobeItem(null, item, ctx)));
+        known.add(keyOf(item.name));
+      }
+      return { created, duplicates };
+    }),
+  );
+
+  server.registerTool(
+    'update_wardrobe_item',
+    {
+      description: 'Update a wardrobe item. Only the fields you pass are changed.',
+      inputSchema: {
+        itemId: z.string().describe('Item id from list_wardrobe_items'),
+        name: itemFields.name.optional(),
+        type: itemFields.type.optional(),
+        color: itemFields.color.nullable().optional(),
+        warmth: itemFields.warmth.nullable().optional(),
+        waterproof: itemFields.waterproof.optional(),
+        quantity: itemFields.quantity.optional(),
+        notes: itemFields.notes.nullable().optional(),
+      },
+    },
+    runWith(async ({ itemId, ...rest }: { itemId: string; [k: string]: unknown }) =>
+      itemView(await M.updateWardrobeItem(null, { id: itemId, ...rest }, ctx)),
+    ),
+  );
+
+  server.registerTool(
+    'get_outfit_context',
+    {
+      description:
+        "Everything needed to choose what to wear on a trip, in one call: each day's stops with their notes, the weather there (with feels-like temperature, wind, snow and UV), the outfits already saved, and the whole wardrobe. weather is null more than 16 days ahead, in the past, or when no stop is on the map; then go by the usual climate and tell the user it is a guess.",
+      inputSchema: {
+        planId: z.string().describe('Plan id from list_plans'),
+        timeZone: timeZoneName
+          .optional()
+          .describe("The user's own IANA time zone, which the app uses to split the trip into days. Default Asia/Ho_Chi_Minh"),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    runWith(async ({ planId, timeZone = 'Asia/Ho_Chi_Minh' }: { planId: string; timeZone?: string }) => {
+      const plan = await Q.plan(null, { id: planId }, ctx);
+      if (!plan) throw new Error('Plan not found');
+      const [activities, outfits, wardrobe] = await Promise.all([
+        Q.scheduledActivitiesForPlan(null, { planId }, ctx),
+        Q.outfitsForPlan(null, { planId }, ctx),
+        Q.wardrobe(null, {}, ctx),
+      ]);
+      const days = await buildOutfitDays(plan, activities, timeZone);
+      return {
+        plan: { id: planId, title: plan.title, destinations: plan.destinations.map((d: any) => d.name) },
+        timeZone,
+        weatherSource: 'Open-Meteo.com',
+        days: days.map((day) => ({
+          ...day,
+          outfits: outfits.filter((o: any) => o.date === day.date).map(outfitView),
+        })),
+        wardrobe: wardrobe.map(itemView),
+      };
+    }),
+  );
+
+  server.registerTool(
+    'upsert_outfit',
+    {
+      description:
+        "Save what the user wears and carries on one day of a plan; the app shows it on that day. Call get_outfit_context first, and use only items from the user's wardrobe. An outfit with the same date and occasion is replaced, so ask before replacing one the user did not ask to change.",
+      inputSchema: {
+        planId: z.string(),
+        date: z.string().describe('Day of the plan as yyyy-MM-dd, from get_outfit_context'),
+        occasion: z
+          .string()
+          .optional()
+          .describe('Only when a day needs more than one outfit, e.g. "Skiing" and "Dinner". Default: the whole day'),
+        itemIds: z.array(z.string()).min(1).describe('Item ids: every layer, shoes, accessories and electronics for the day'),
+        note: z
+          .string()
+          .optional()
+          .describe("One or two sentences in the user's language: why it suits the weather and scenery, and what is missing from the wardrobe"),
+      },
+      annotations: { idempotentHint: true },
+    },
+    runWith(async (args: Record<string, unknown>) => outfitView(await M.upsertOutfit(null, args, ctx))),
   );
 }

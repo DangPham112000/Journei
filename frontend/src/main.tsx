@@ -11,6 +11,7 @@ import { ClerkWithRouter } from './components/auth/ClerkWithRouter';
 import { RequireAuth } from './components/auth/RequireAuth';
 import ManagePlansPage from './pages/plans/ManagePlansPage';
 import PlanDetailsPage from './pages/plans/PlanDetailsPage';
+import WardrobePage from './pages/wardrobe/WardrobePage';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -32,6 +33,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/" element={<Navigate to="/plans" replace />} />
               <Route path="/plans" element={<ManagePlansPage />} />
               <Route path="/plans/:id" element={<PlanDetailsPage />} />
+              <Route path="/wardrobe" element={<WardrobePage />} />
               <Route path="/app" element={<App />} />
             </Route>
 

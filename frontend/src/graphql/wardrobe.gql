@@ -1,0 +1,104 @@
+fragment WardrobeItemFields on WardrobeItem {
+  id
+  name
+  type
+  color
+  warmth
+  waterproof
+  quantity
+  notes
+}
+
+fragment OutfitFields on Outfit {
+  id
+  date
+  occasion
+  note
+  items {
+    ...WardrobeItemFields
+  }
+}
+
+query GetWardrobe {
+  wardrobe {
+    ...WardrobeItemFields
+  }
+}
+
+query GetOutfitsForPlan($planId: ID!) {
+  outfitsForPlan(planId: $planId) {
+    ...OutfitFields
+  }
+}
+
+mutation CreateWardrobeItem(
+  $name: String!
+  $type: WardrobeItemType!
+  $color: String
+  $warmth: Warmth
+  $waterproof: Boolean
+  $quantity: Int
+  $notes: String
+) {
+  createWardrobeItem(
+    name: $name
+    type: $type
+    color: $color
+    warmth: $warmth
+    waterproof: $waterproof
+    quantity: $quantity
+    notes: $notes
+  ) {
+    ...WardrobeItemFields
+  }
+}
+
+mutation UpdateWardrobeItem(
+  $id: ID!
+  $name: String
+  $type: WardrobeItemType
+  $color: String
+  $warmth: Warmth
+  $waterproof: Boolean
+  $quantity: Int
+  $notes: String
+) {
+  updateWardrobeItem(
+    id: $id
+    name: $name
+    type: $type
+    color: $color
+    warmth: $warmth
+    waterproof: $waterproof
+    quantity: $quantity
+    notes: $notes
+  ) {
+    ...WardrobeItemFields
+  }
+}
+
+mutation DeleteWardrobeItem($id: ID!) {
+  deleteWardrobeItem(id: $id)
+}
+
+mutation UpsertOutfit(
+  $planId: ID!
+  $date: String!
+  $occasion: String
+  $itemIds: [ID!]!
+  $note: String
+) {
+  upsertOutfit(
+    planId: $planId
+    date: $date
+    occasion: $occasion
+    itemIds: $itemIds
+    note: $note
+  ) {
+    ...OutfitFields
+  }
+}
+
+mutation DeleteOutfit($id: ID!) {
+  deleteOutfit(id: $id)
+}

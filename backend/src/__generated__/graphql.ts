@@ -63,9 +63,13 @@ export type Mutation = {
   createPlace: Place;
   createPlan: Plan;
   createScheduledActivity: ScheduledActivity;
+  createWardrobeItem: WardrobeItem;
+  deleteOutfit: Scalars['Boolean']['output'];
   deletePlace: Scalars['Boolean']['output'];
   deletePlan: Scalars['Boolean']['output'];
   deleteScheduledActivity: Scalars['Boolean']['output'];
+  /** Also takes the item out of every outfit. */
+  deleteWardrobeItem: Scalars['Boolean']['output'];
   /**
    * Turn copying the plan's activities to the Event Manager calendar on or off. Turning it on (again)
    * creates or updates every activity's event; turning it off deletes them.
@@ -74,6 +78,9 @@ export type Mutation = {
   updatePlace: Place;
   updatePlan: Plan;
   updateScheduledActivity: ScheduledActivity;
+  updateWardrobeItem: WardrobeItem;
+  /** Creates the outfit of a day and occasion, or replaces it when there is one. */
+  upsertOutfit: Outfit;
 };
 
 
@@ -117,6 +124,22 @@ export type MutationCreateScheduledActivityArgs = {
 };
 
 
+export type MutationCreateWardrobeItemArgs = {
+  color?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
+  notes?: InputMaybe<Scalars['String']['input']>;
+  quantity?: InputMaybe<Scalars['Int']['input']>;
+  type: WardrobeItemType;
+  warmth?: InputMaybe<Warmth>;
+  waterproof?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+export type MutationDeleteOutfitArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationDeletePlaceArgs = {
   id: Scalars['ID']['input'];
 };
@@ -128,6 +151,11 @@ export type MutationDeletePlanArgs = {
 
 
 export type MutationDeleteScheduledActivityArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationDeleteWardrobeItemArgs = {
   id: Scalars['ID']['input'];
 };
 
@@ -168,6 +196,41 @@ export type MutationUpdateScheduledActivityArgs = {
   startTime?: InputMaybe<Scalars['String']['input']>;
   travelCost?: InputMaybe<Scalars['Float']['input']>;
   travelMode?: InputMaybe<TravelMode>;
+};
+
+
+export type MutationUpdateWardrobeItemArgs = {
+  color?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+  notes?: InputMaybe<Scalars['String']['input']>;
+  quantity?: InputMaybe<Scalars['Int']['input']>;
+  type?: InputMaybe<WardrobeItemType>;
+  warmth?: InputMaybe<Warmth>;
+  waterproof?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+export type MutationUpsertOutfitArgs = {
+  date: Scalars['String']['input'];
+  itemIds: Array<Scalars['ID']['input']>;
+  note?: InputMaybe<Scalars['String']['input']>;
+  occasion?: InputMaybe<Scalars['String']['input']>;
+  planId: Scalars['ID']['input'];
+};
+
+/** What the user wears and carries on one day of a plan. */
+export type Outfit = {
+  __typename?: 'Outfit';
+  /** yyyy-MM-dd */
+  date: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  items: Array<WardrobeItem>;
+  /** Why these items suit the day. */
+  note?: Maybe<Scalars['String']['output']>;
+  /** Tells outfits of the same day apart, e.g. Skiing. Empty for the whole day. */
+  occasion: Scalars['String']['output'];
+  planId: Scalars['ID']['output'];
 };
 
 export type Place = {
@@ -231,10 +294,13 @@ export type Query = {
   hello: Scalars['String']['output'];
   me?: Maybe<User>;
   myPlans: Array<Plan>;
+  outfitsForPlan: Array<Outfit>;
   placesForPlan: Array<Place>;
   plan?: Maybe<Plan>;
   recommendedPlaces: Array<Place>;
   scheduledActivitiesForPlan: Array<ScheduledActivity>;
+  /** Everything in the signed-in user's wardrobe. */
+  wardrobe: Array<WardrobeItem>;
 };
 
 
@@ -242,6 +308,11 @@ export type QueryCalendarConflictsArgs = {
   endTime: Scalars['String']['input'];
   excludeActivityId?: InputMaybe<Scalars['ID']['input']>;
   startTime: Scalars['String']['input'];
+};
+
+
+export type QueryOutfitsForPlanArgs = {
+  planId: Scalars['ID']['input'];
 };
 
 
@@ -298,6 +369,40 @@ export type User = {
   id: Scalars['ID']['output'];
   name: Scalars['String']['output'];
 };
+
+/** Something the user owns and may take on a trip: clothes, shoes, electronics. Private to its owner. */
+export type WardrobeItem = {
+  __typename?: 'WardrobeItem';
+  color?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  notes?: Maybe<Scalars['String']['output']>;
+  quantity: Scalars['Int']['output'];
+  type: WardrobeItemType;
+  /** How warm it keeps the wearer; null when it does not apply or is unknown. */
+  warmth?: Maybe<Warmth>;
+  waterproof: Scalars['Boolean']['output'];
+};
+
+export enum WardrobeItemType {
+  Accessory = 'ACCESSORY',
+  Bag = 'BAG',
+  BaseLayer = 'BASE_LAYER',
+  Bottom = 'BOTTOM',
+  Electronics = 'ELECTRONICS',
+  Footwear = 'FOOTWEAR',
+  OnePiece = 'ONE_PIECE',
+  Other = 'OTHER',
+  Outerwear = 'OUTERWEAR',
+  Top = 'TOP'
+}
+
+export enum Warmth {
+  Light = 'LIGHT',
+  Medium = 'MEDIUM',
+  VeryWarm = 'VERY_WARM',
+  Warm = 'WARM'
+}
 
 
 
@@ -381,7 +486,9 @@ export type ResolversTypes = {
   EstimatedCostInput: EstimatedCostInput;
   Float: ResolverTypeWrapper<Scalars['Float']['output']>;
   ID: ResolverTypeWrapper<Scalars['ID']['output']>;
+  Int: ResolverTypeWrapper<Scalars['Int']['output']>;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
+  Outfit: ResolverTypeWrapper<Outfit>;
   Place: ResolverTypeWrapper<Place>;
   PlaceLocation: ResolverTypeWrapper<PlaceLocation>;
   PlaceLocationInput: PlaceLocationInput;
@@ -391,6 +498,9 @@ export type ResolversTypes = {
   String: ResolverTypeWrapper<Scalars['String']['output']>;
   TravelMode: TravelMode;
   User: ResolverTypeWrapper<User>;
+  WardrobeItem: ResolverTypeWrapper<WardrobeItem>;
+  WardrobeItemType: WardrobeItemType;
+  Warmth: Warmth;
 };
 
 /** Mapping between all available schema types and the resolvers parents */
@@ -404,7 +514,9 @@ export type ResolversParentTypes = {
   EstimatedCostInput: EstimatedCostInput;
   Float: Scalars['Float']['output'];
   ID: Scalars['ID']['output'];
+  Int: Scalars['Int']['output'];
   Mutation: Record<PropertyKey, never>;
+  Outfit: Outfit;
   Place: Place;
   PlaceLocation: PlaceLocation;
   PlaceLocationInput: PlaceLocationInput;
@@ -413,6 +525,7 @@ export type ResolversParentTypes = {
   ScheduledActivity: ScheduledActivity;
   String: Scalars['String']['output'];
   User: User;
+  WardrobeItem: WardrobeItem;
 };
 
 export type CalendarEventResolvers<ContextType = any, ParentType extends ResolversParentTypes['CalendarEvent'] = ResolversParentTypes['CalendarEvent']> = {
@@ -450,13 +563,27 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
   createPlace?: Resolver<ResolversTypes['Place'], ParentType, ContextType, RequireFields<MutationCreatePlaceArgs, 'categoryId' | 'destinationId' | 'name' | 'planId'>>;
   createPlan?: Resolver<ResolversTypes['Plan'], ParentType, ContextType, RequireFields<MutationCreatePlanArgs, 'destinationIds' | 'endDate' | 'startDate' | 'title'>>;
   createScheduledActivity?: Resolver<ResolversTypes['ScheduledActivity'], ParentType, ContextType, RequireFields<MutationCreateScheduledActivityArgs, 'endTime' | 'placeId' | 'startTime'>>;
+  createWardrobeItem?: Resolver<ResolversTypes['WardrobeItem'], ParentType, ContextType, RequireFields<MutationCreateWardrobeItemArgs, 'name' | 'type'>>;
+  deleteOutfit?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteOutfitArgs, 'id'>>;
   deletePlace?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeletePlaceArgs, 'id'>>;
   deletePlan?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeletePlanArgs, 'id'>>;
   deleteScheduledActivity?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteScheduledActivityArgs, 'id'>>;
+  deleteWardrobeItem?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteWardrobeItemArgs, 'id'>>;
   setPlanCalendarSync?: Resolver<ResolversTypes['Plan'], ParentType, ContextType, RequireFields<MutationSetPlanCalendarSyncArgs, 'enabled' | 'planId'>>;
   updatePlace?: Resolver<ResolversTypes['Place'], ParentType, ContextType, RequireFields<MutationUpdatePlaceArgs, 'id'>>;
   updatePlan?: Resolver<ResolversTypes['Plan'], ParentType, ContextType, RequireFields<MutationUpdatePlanArgs, 'id'>>;
   updateScheduledActivity?: Resolver<ResolversTypes['ScheduledActivity'], ParentType, ContextType, RequireFields<MutationUpdateScheduledActivityArgs, 'id'>>;
+  updateWardrobeItem?: Resolver<ResolversTypes['WardrobeItem'], ParentType, ContextType, RequireFields<MutationUpdateWardrobeItemArgs, 'id'>>;
+  upsertOutfit?: Resolver<ResolversTypes['Outfit'], ParentType, ContextType, RequireFields<MutationUpsertOutfitArgs, 'date' | 'itemIds' | 'planId'>>;
+};
+
+export type OutfitResolvers<ContextType = any, ParentType extends ResolversParentTypes['Outfit'] = ResolversParentTypes['Outfit']> = {
+  date?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  items?: Resolver<Array<ResolversTypes['WardrobeItem']>, ParentType, ContextType>;
+  note?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  occasion?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  planId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
 };
 
 export type PlaceResolvers<ContextType = any, ParentType extends ResolversParentTypes['Place'] = ResolversParentTypes['Place']> = {
@@ -499,10 +626,12 @@ export type QueryResolvers<ContextType = any, ParentType extends ResolversParent
   hello?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   me?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
   myPlans?: Resolver<Array<ResolversTypes['Plan']>, ParentType, ContextType>;
+  outfitsForPlan?: Resolver<Array<ResolversTypes['Outfit']>, ParentType, ContextType, RequireFields<QueryOutfitsForPlanArgs, 'planId'>>;
   placesForPlan?: Resolver<Array<ResolversTypes['Place']>, ParentType, ContextType, RequireFields<QueryPlacesForPlanArgs, 'planId'>>;
   plan?: Resolver<Maybe<ResolversTypes['Plan']>, ParentType, ContextType, RequireFields<QueryPlanArgs, 'id'>>;
   recommendedPlaces?: Resolver<Array<ResolversTypes['Place']>, ParentType, ContextType, RequireFields<QueryRecommendedPlacesArgs, 'destinationId'>>;
   scheduledActivitiesForPlan?: Resolver<Array<ResolversTypes['ScheduledActivity']>, ParentType, ContextType, RequireFields<QueryScheduledActivitiesForPlanArgs, 'planId'>>;
+  wardrobe?: Resolver<Array<ResolversTypes['WardrobeItem']>, ParentType, ContextType>;
 };
 
 export type ScheduledActivityResolvers<ContextType = any, ParentType extends ResolversParentTypes['ScheduledActivity'] = ResolversParentTypes['ScheduledActivity']> = {
@@ -523,6 +652,17 @@ export type UserResolvers<ContextType = any, ParentType extends ResolversParentT
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
+export type WardrobeItemResolvers<ContextType = any, ParentType extends ResolversParentTypes['WardrobeItem'] = ResolversParentTypes['WardrobeItem']> = {
+  color?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  quantity?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  type?: Resolver<ResolversTypes['WardrobeItemType'], ParentType, ContextType>;
+  warmth?: Resolver<Maybe<ResolversTypes['Warmth']>, ParentType, ContextType>;
+  waterproof?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+};
+
 export type Resolvers<ContextType = any> = {
   CalendarEvent?: CalendarEventResolvers<ContextType>;
   CalendarEventLink?: CalendarEventLinkResolvers<ContextType>;
@@ -530,11 +670,13 @@ export type Resolvers<ContextType = any> = {
   Destination?: DestinationResolvers<ContextType>;
   EstimatedCost?: EstimatedCostResolvers<ContextType>;
   Mutation?: MutationResolvers<ContextType>;
+  Outfit?: OutfitResolvers<ContextType>;
   Place?: PlaceResolvers<ContextType>;
   PlaceLocation?: PlaceLocationResolvers<ContextType>;
   Plan?: PlanResolvers<ContextType>;
   Query?: QueryResolvers<ContextType>;
   ScheduledActivity?: ScheduledActivityResolvers<ContextType>;
   User?: UserResolvers<ContextType>;
+  WardrobeItem?: WardrobeItemResolvers<ContextType>;
 };
 

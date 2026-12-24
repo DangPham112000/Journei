@@ -5,6 +5,8 @@ import { Destination } from '../models/Destination';
 import { Plan } from '../models/Plan';
 import { Place } from '../models/Place';
 import { ScheduledActivity } from '../models/ScheduledActivity';
+import { Outfit } from '../models/Outfit';
+import { WardrobeItem } from '../models/WardrobeItem';
 
 export const seedMockData = async () => {
   console.log('Seeding mock data for development mode...');
@@ -91,6 +93,24 @@ export const seedMockData = async () => {
   await visit(place1, 0, 19, 20);
   await visit(waterfall, 1, 9, 12);
   await visit(lakeside, 1, 14, 17);
+
+  const item = (fields: Record<string, unknown>) =>
+    WardrobeItem.create({ userId: MOCK_USER.clerkId, ...fields });
+  const shirt = await item({ name: 'White linen shirt', type: 'TOP', color: 'White', warmth: 'LIGHT' });
+  const jeans = await item({ name: 'Blue jeans', type: 'BOTTOM', color: 'Blue', warmth: 'MEDIUM' });
+  const jacket = await item({ name: 'Rain jacket', type: 'OUTERWEAR', color: 'Olive', warmth: 'MEDIUM', waterproof: true });
+  const sneakers = await item({ name: 'White sneakers', type: 'FOOTWEAR', color: 'White' });
+  const camera = await item({ name: 'Fujifilm X-T30', type: 'ELECTRONICS', notes: 'Needs a spare battery when it is cold' });
+  await item({ name: 'Wool socks', type: 'ACCESSORY', color: 'Grey', warmth: 'WARM', quantity: 3 });
+
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  await Outfit.create({
+    planId: plan1._id,
+    date: `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}`,
+    itemIds: [shirt._id, jeans._id, jacket._id, sneakers._id, camera._id],
+    note: 'Cool morning by the lake, showers possible in the afternoon.',
+  });
 
   console.log('Mock data seeded successfully.');
 

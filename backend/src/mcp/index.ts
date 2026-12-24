@@ -5,6 +5,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { getUserFromOAuthHeader, type AuthUser } from '../auth';
 import { MOCK_USER } from '../coreUsers';
 import { logger } from '../utils/logger';
+import { PHOTO_UPLOAD_PATH, receivePhoto } from './photoUpload';
 import { registerTools } from './tools';
 
 /** Public origin of the app (nginx serves the frontend and /mcp on the same origin). */
@@ -116,7 +117,7 @@ export function createMcpRouter(): Router {
 
     // Stateless: a fresh server per request, so nothing is shared between users.
     const server = new McpServer({ name: 'journei', version: '1.0.0' }, { instructions: instructions() });
-    registerTools(server, user);
+    registerTools(server, user, publicOrigin());
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on('close', () => {
       void transport.close();
@@ -134,6 +135,7 @@ export function createMcpRouter(): Router {
   };
 
   router.post('/mcp', handle);
+  router.post(`${PHOTO_UPLOAD_PATH}/:token`, receivePhoto);
   // Stateless mode has no server-to-client stream or session to delete.
   const notAllowed = (_req: Request, res: Response) => {
     res

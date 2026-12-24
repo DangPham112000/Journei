@@ -26,12 +26,14 @@ import {
 } from '@/lib/itinerary';
 import type { LegRoutes } from '@/lib/useLegRoutes';
 import { formatVnd } from '@/lib/money';
+import { openInSafari } from '@/lib/openInSafari';
 import type { DayWeather } from '@/lib/useDayWeather';
 import {
   useSetEstimatedCostMutation,
   useSetTravelCostMutation,
   type TravelMode,
 } from '../../__generated__/graphql';
+import { LinkedText } from '../LinkedText';
 import { InlineCost } from './InlineCost';
 import { WeatherLine } from './WeatherLine';
 
@@ -116,10 +118,25 @@ export function PlaceDetails({
   const [setEstimatedCost] = useSetEstimatedCostMutation();
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <div className="text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         {[place.category.name, place.destination.name, place.priceRange].filter(Boolean).join(' · ')}
+        {url && (
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            onClick={openInSafari}
+            className="inline-flex items-center gap-1 text-blue-600 hover:underline"
+          >
+            Google Maps <ExternalLink className="size-3" />
+          </a>
+        )}
       </div>
-      {place.notes && <p className="whitespace-pre-line text-gray-700">{place.notes}</p>}
+      {place.notes && (
+        <p className="whitespace-pre-line text-gray-700">
+          <LinkedText text={place.notes} />
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         <InlineCost
           value={place.estimatedCost}
@@ -134,21 +151,12 @@ export function PlaceDetails({
             href={link}
             target="_blank"
             rel="noreferrer"
+            onClick={openInSafari}
             className="inline-flex items-center gap-1 text-blue-600 hover:underline"
           >
             Link {i + 1} <ExternalLink className="size-3" />
           </a>
         ))}
-        {url && (
-          <a
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 text-blue-600 hover:underline"
-          >
-            Google Maps <ExternalLink className="size-3" />
-          </a>
-        )}
         <button
           type="button"
           onClick={() => onSetLocation(place)}
@@ -318,6 +326,19 @@ export function DayCard({
 
       {open && (
         <div id={contentId} className="px-3 pb-3">
+          {directions && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="mb-2"
+              nativeButton={false}
+              render={
+                <a href={directions} target="_blank" rel="noreferrer" onClick={openInSafari} />
+              }
+            >
+              <Navigation /> Directions in Google Maps
+            </Button>
+          )}
           {day.stops.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Ask your assistant to plan this day, or pick a time in the "Plan a time" tab.
@@ -339,17 +360,6 @@ export function DayCard({
                 />
               ))}
             </ol>
-          )}
-          {directions && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-2"
-              nativeButton={false}
-              render={<a href={directions} target="_blank" rel="noreferrer" />}
-            >
-              <Navigation /> Directions in Google Maps
-            </Button>
           )}
         </div>
       )}

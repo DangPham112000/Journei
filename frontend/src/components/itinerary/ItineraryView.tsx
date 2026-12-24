@@ -12,6 +12,7 @@ import {
   type GetScheduledActivitiesForPlanQuery,
 } from '../../__generated__/graphql';
 import { CostSummary } from './CostSummary';
+import { openInSafari } from '@/lib/openInSafari';
 import { DayCard, PlaceDetails } from './DayCard';
 import { LocationDialog } from './LocationDialog';
 
@@ -164,7 +165,13 @@ export function ItineraryView({ plan, places, activities }: ItineraryViewProps) 
         {Object.keys(weather).length > 0 && (
           <p className="text-xs text-muted-foreground">
             Weather by{' '}
-            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline">
+            <a
+              href="https://open-meteo.com/"
+              target="_blank"
+              rel="noreferrer"
+              onClick={openInSafari}
+              className="underline"
+            >
               Open-Meteo.com
             </a>
             , up to 16 days ahead.

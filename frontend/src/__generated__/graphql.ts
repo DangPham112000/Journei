@@ -320,6 +320,7 @@ export type GetCalendarConflictsQueryVariables = Exact<{
   startTime: string;
   endTime: string;
   excludeActivityId?: string | number | null | undefined;
+  planId?: string | number | null | undefined;
 }>;
 
 
@@ -1893,11 +1894,12 @@ export type SetTravelModeMutationHookResult = ReturnType<typeof useSetTravelMode
 export type SetTravelModeMutationResult = Apollo.MutationResult<SetTravelModeMutation>;
 export type SetTravelModeMutationOptions = Apollo.BaseMutationOptions<SetTravelModeMutation, SetTravelModeMutationVariables>;
 export const GetCalendarConflictsDocument = gql`
-    query GetCalendarConflicts($startTime: String!, $endTime: String!, $excludeActivityId: ID) {
+    query GetCalendarConflicts($startTime: String!, $endTime: String!, $excludeActivityId: ID, $planId: ID) {
   calendarConflicts(
     startTime: $startTime
     endTime: $endTime
     excludeActivityId: $excludeActivityId
+    planId: $planId
   ) {
     ...CalendarEventFields
   }
@@ -1919,6 +1921,7 @@ export const GetCalendarConflictsDocument = gql`
  *      startTime: // value for 'startTime'
  *      endTime: // value for 'endTime'
  *      excludeActivityId: // value for 'excludeActivityId'
+ *      planId: // value for 'planId'
  *   },
  * });
  */

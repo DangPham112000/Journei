@@ -14,6 +14,7 @@ import { eventUrl, findConflicts, logEventManagerFailure, type CalendarEvent } f
 import { createSplitter, getSpending, listSplitters, splitterUrl } from '../billSplitter';
 import { localTime } from '../outfitContext';
 import { removeItemCost, saveItemCost } from '../tripCosts';
+import { isTripEvent } from '../tripEvent';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -25,17 +26,23 @@ const requireAuth = (resolver: any) => async (parent: any, args: any, context: a
 const toCalendarEvents = (events: CalendarEvent[]) =>
   events.map((e) => ({ ...e, url: eventUrl(e.id) }));
 
-/** Event Manager events overlapping a range; empty without a session token or on failure. */
+/**
+ * Event Manager events overlapping a range, other than the plan's own trip event; empty without a
+ * session token or on failure.
+ */
 async function calendarConflicts(
   context: any,
   startTime: string,
   endTime: string,
-  excludeEventId?: string,
+  { excludeEventId, planId }: { excludeEventId?: string; planId?: unknown },
 ) {
   const token = sessionToken(context);
   if (!token) return [];
   try {
-    return toCalendarEvents(await findConflicts(token, startTime, endTime, excludeEventId));
+    const events = await findConflicts(token, startTime, endTime, excludeEventId);
+    if (!events.length || !planId) return toCalendarEvents(events);
+    const plan = await Plan.findOne({ _id: planId, userId: context.user.id });
+    return toCalendarEvents(plan ? events.filter((e) => !isTripEvent(e, plan)) : events);
   } catch (error) {
     logEventManagerFailure(error, 'checking conflicts');
     return [];
@@ -211,7 +218,10 @@ export const resolvers = {
         const activity = await ScheduledActivity.findById(args.excludeActivityId);
         excludeEventId = activity?.calendarEvent?.id;
       }
-      return calendarConflicts(context, args.startTime, args.endTime, excludeEventId);
+      return calendarConflicts(context, args.startTime, args.endTime, {
+        excludeEventId,
+        planId: args.planId,
+      });
     }),
   },
 
@@ -266,7 +276,7 @@ export const resolvers = {
         context,
         parent.startTime.toISOString(),
         parent.endTime.toISOString(),
-        parent.calendarEvent?.id,
+        { excludeEventId: parent.calendarEvent?.id, planId: parent.placeId?.planId },
       ),
   },
 

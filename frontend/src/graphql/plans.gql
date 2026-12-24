@@ -266,8 +266,13 @@ fragment CalendarEventFields on CalendarEvent {
   url
 }
 
-query GetCalendarConflicts($startTime: String!, $endTime: String!, $excludeActivityId: ID) {
-  calendarConflicts(startTime: $startTime, endTime: $endTime, excludeActivityId: $excludeActivityId) {
+query GetCalendarConflicts($startTime: String!, $endTime: String!, $excludeActivityId: ID, $planId: ID) {
+  calendarConflicts(
+    startTime: $startTime
+    endTime: $endTime
+    excludeActivityId: $excludeActivityId
+    planId: $planId
+  ) {
     ...CalendarEventFields
   }
 }

@@ -42,8 +42,8 @@ export function BillSplitterCard({ plan, splitter, spending, error }: BillSplitt
 
   const money = (amount: number) => formatMoney(amount, spending!.currency);
   return (
-    <details className="group rounded-xl border bg-card">
-      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl p-3 hover:bg-muted/50">
+    <details className="group glass rounded-3xl border bg-card">
+      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-3xl p-3.5 transition-colors hover:bg-muted">
         <Receipt className="size-5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">
           <span className="block text-xs text-muted-foreground">
@@ -59,7 +59,7 @@ export function BillSplitterCard({ plan, splitter, spending, error }: BillSplitt
         </span>
         <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" />
       </summary>
-      <div className="flex flex-col gap-2 px-3 pb-3 text-sm">
+      <div className="flex flex-col gap-2 px-3.5 pb-3.5 text-sm">
         {spending && (
           <>
             <p className="text-xs text-muted-foreground">
@@ -136,7 +136,7 @@ function ConnectSplitter({ plan }: Pick<BillSplitterCardProps, 'plan'>) {
   const splitters = [...(data?.splitters ?? [])].sort((a, b) => Number(overlaps(b)) - Number(overlaps(a)));
 
   return (
-    <section className="flex flex-col gap-2 rounded-xl border bg-card p-3 text-sm">
+    <section className="flex flex-col gap-2 glass rounded-3xl border bg-card p-3.5 text-sm">
       <div className="flex flex-wrap items-center gap-3">
         <Receipt className="size-5 shrink-0 text-muted-foreground" />
         <p className="min-w-48 flex-1">
@@ -169,7 +169,7 @@ function ConnectSplitter({ plan }: Pick<BillSplitterCardProps, 'plan'>) {
               onClick={() => void run(() => connect({ variables: { planId: plan.id, splitterId: s.id } }))}
             >
               <span className="truncate">{s.name}</span>
-              {overlaps(s) && <span className="text-xs text-primary">Same dates</span>}
+              {overlaps(s) && <span className="text-xs text-primary-soft-foreground">Same dates</span>}
             </Button>
           ))}
           <Button

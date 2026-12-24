@@ -17,7 +17,7 @@ import {
 /** The currency paid in last, so shopping abroad does not mean picking it every time. */
 const LAST_CURRENCY = 'journei.paidCurrency';
 
-const selectClass = 'h-8 min-w-0 rounded-lg border border-input bg-background px-2 text-sm';
+const selectClass = 'h-8 min-w-0 rounded-xl border border-input bg-transparent px-2 text-sm';
 
 interface CostEditorProps {
   item: TripItem;
@@ -83,7 +83,7 @@ export function CostEditor({ item, expense, spending, unlinked, onClose }: CostE
 
   return (
     <form
-      className="mt-1 flex flex-col gap-2 rounded-lg bg-muted/50 p-2"
+      className="mt-1 flex flex-col gap-2 rounded-2xl bg-muted p-3"
       onSubmit={(e) => {
         e.preventDefault();
         save();
@@ -110,7 +110,7 @@ export function CostEditor({ item, expense, spending, unlinked, onClose }: CostE
             <option key={code}>{code}</option>
           ))}
         </select>
-        <div role="group" aria-label="Who it was for" className="flex rounded-lg border border-input p-0.5">
+        <div role="group" aria-label="Who it was for" className="flex rounded-full border border-input p-0.5">
           {[true, false].map((value) => (
             <button
               key={String(value)}
@@ -118,7 +118,7 @@ export function CostEditor({ item, expense, spending, unlinked, onClose }: CostE
               aria-pressed={personal === value}
               onClick={() => setPersonal(value)}
               className={cn(
-                'rounded-md px-2 text-xs',
+                'rounded-full px-2 text-xs',
                 personal === value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground',
               )}
             >

@@ -318,18 +318,18 @@ export default function PlanDetailsPage() {
         </div>
       </div>
 
-      <Tabs defaultValue="itinerary" className="flex-grow flex flex-col min-h-0">
-        <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden rounded-none border-b bg-transparent p-0 mb-4 h-auto shrink-0">
-          <TabsTrigger value="itinerary" className="rounded-none border-0 border-b-2 border-transparent data-[active]:border-primary px-4 py-2">
+      <Tabs defaultValue="itinerary" className="grow flex flex-col min-h-0">
+        <TabsList className="mb-3 w-full shrink-0 sm:w-fit">
+          <TabsTrigger value="itinerary">
             Itinerary
           </TabsTrigger>
-          <TabsTrigger value="bucket-list" className="rounded-none border-0 border-b-2 border-transparent data-[active]:border-primary px-4 py-2">
+          <TabsTrigger value="bucket-list">
             Places to go
           </TabsTrigger>
-          <TabsTrigger value="schedule" className="rounded-none border-0 border-b-2 border-transparent data-[active]:border-primary px-4 py-2">
+          <TabsTrigger value="schedule">
             Plan a time
           </TabsTrigger>
-          <TabsTrigger value="checklist" className="rounded-none border-0 border-b-2 border-transparent data-[active]:border-primary px-4 py-2">
+          <TabsTrigger value="checklist">
             Checklist
           </TabsTrigger>
         </TabsList>
@@ -340,10 +340,6 @@ export default function PlanDetailsPage() {
             places={placesData?.placesForPlan ?? []}
             activities={scheduleData?.scheduledActivitiesForPlan ?? []}
           />
-        </TabsContent>
-
-        <TabsContent value="checklist" className="mt-0">
-          <ChecklistView plan={plan} />
         </TabsContent>
 
         <TabsContent value="bucket-list" className="flex-grow mt-0 flex flex-col min-h-0">
@@ -490,6 +486,10 @@ export default function PlanDetailsPage() {
                  </CardContent>
               </Card>
           </div>
+        </TabsContent>
+
+        <TabsContent value="checklist" className="mt-0">
+          <ChecklistView plan={plan} />
         </TabsContent>
       </Tabs>
 

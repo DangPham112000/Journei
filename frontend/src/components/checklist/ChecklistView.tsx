@@ -96,8 +96,8 @@ export function ChecklistView({ plan }: ChecklistViewProps) {
         const inList = all.filter((i) => i.list === value);
         const done = inList.filter((i) => i.done).length;
         return (
-          <section key={value} aria-label={label} className="rounded-xl border bg-card">
-            <h2 className="flex items-baseline justify-between gap-2 px-3 pt-3 text-sm font-semibold">
+          <section key={value} aria-label={label} className="glass rounded-3xl border bg-card">
+            <h2 className="flex items-baseline justify-between gap-2 px-4 pt-3.5 text-sm font-semibold">
               {label}
               {inList.length > 0 && (
                 <span className="text-xs font-normal text-muted-foreground">
@@ -174,7 +174,7 @@ function AddTripItem({ planId, list, label, example }: AddTripItemProps) {
 
   return (
     <form
-      className="flex flex-col gap-1 p-3"
+      className="flex flex-col gap-1 px-4 pt-2 pb-4"
       onSubmit={(e) => {
         e.preventDefault();
         void add();

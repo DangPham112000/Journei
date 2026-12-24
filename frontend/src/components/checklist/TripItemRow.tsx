@@ -47,7 +47,7 @@ export function TripItemRow({ item, spending, unlinked, onDelete }: TripItemRowP
   };
 
   return (
-    <li className="flex items-start gap-3 px-3 py-2">
+    <li className="flex items-start gap-3 px-4 py-3">
       <Checkbox
         className="mt-1"
         aria-label={`${item.name} is done`}
@@ -78,7 +78,7 @@ export function TripItemRow({ item, spending, unlinked, onDelete }: TripItemRowP
           {spending && !paying && (
             <button
               type="button"
-              className={cn('hover:underline', expense && 'font-medium text-primary')}
+              className={cn('hover:underline', expense && 'font-medium text-primary-soft-foreground')}
               onClick={() => setPaying(true)}
             >
               {expense ? paidText(expense, spending) : '+ Paid'}

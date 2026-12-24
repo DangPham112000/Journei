@@ -47,7 +47,12 @@ function TabsList({
     <TabsPrimitive.List
       data-slot="tabs-list"
       data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
+      className={cn(
+        tabsListVariants({ variant }),
+        // Four tabs just fit a phone; on a narrower one the list scrolls.
+        "justify-start overflow-x-auto overflow-y-hidden max-sm:*:px-2 [&>[data-active]]:text-foreground",
+        className
+      )}
       {...props}
     />
   )

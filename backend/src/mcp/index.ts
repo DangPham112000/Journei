@@ -33,6 +33,30 @@ function clerkIssuer(): string | null {
   return host ? `https://${host}` : null;
 }
 
+/**
+ * Scopes the shared Clerk app grants to MCP clients (Clerk → OAuth applications → Settings). Clerk's
+ * own metadata also lists others, such as private_metadata, and refuses a client that asks for them.
+ */
+const CLIENT_SCOPES = ['profile', 'email', 'offline_access'];
+
+let cachedServerMetadata: { value: Record<string, unknown>; expires: number } | null = null;
+
+/** Clerk's OAuth server metadata, with only the scopes a client can really get. */
+async function authorizationServerMetadata(issuer: string) {
+  if (!cachedServerMetadata || cachedServerMetadata.expires < Date.now()) {
+    const response = await fetch(`${issuer}/.well-known/oauth-authorization-server`, {
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error(`Clerk returned ${response.status}`);
+    const metadata = (await response.json()) as Record<string, unknown>;
+    cachedServerMetadata = {
+      value: { ...metadata, scopes_supported: CLIENT_SCOPES },
+      expires: Date.now() + 60 * 60 * 1000,
+    };
+  }
+  return cachedServerMetadata.value;
+}
+
 async function authenticate(req: Request): Promise<AuthUser | null> {
   if (process.env.MOCK_MODE === 'true') {
     // Mock Mode has no Clerk: every request is the seeded mock user.
@@ -48,7 +72,7 @@ export function createMcpRouter(): Router {
   // RFC 9728: tells MCP clients which authorization server to use.
   const protectedResource = (_req: Request, res: Response) => {
     const issuer = clerkIssuer();
-    res.json({
+    res.set('Access-Control-Allow-Origin', '*').json({
       resource: `${publicOrigin()}/mcp`,
       ...(issuer && { authorization_servers: [issuer] }),
       bearer_methods_supported: ['header'],
@@ -60,6 +84,25 @@ export function createMcpRouter(): Router {
   };
   router.get('/.well-known/oauth-protected-resource', protectedResource);
   router.get('/.well-known/oauth-protected-resource/mcp', protectedResource);
+
+  // Clients such as Gemini look for the sign-in server's metadata on this origin instead of
+  // following the document above. Event Manager and Bill Splitter serve the same copy.
+  const authorizationServer = async (_req: Request, res: Response) => {
+    const issuer = clerkIssuer();
+    if (!issuer) {
+      res.status(404).json({ error: 'OAuth is not configured' });
+      return;
+    }
+    try {
+      const metadata = await authorizationServerMetadata(issuer);
+      res.set('Access-Control-Allow-Origin', '*').json(metadata);
+    } catch (error) {
+      logger.error({ err: error }, 'Could not fetch Clerk OAuth metadata');
+      res.status(502).json({ error: 'Authorization server metadata unavailable' });
+    }
+  };
+  router.get('/.well-known/oauth-authorization-server', authorizationServer);
+  router.get('/.well-known/oauth-authorization-server/mcp', authorizationServer);
 
   const handle = async (req: Request, res: Response) => {
     const user = await authenticate(req);

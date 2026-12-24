@@ -6,10 +6,14 @@ import { Place } from '../models/Place';
 import { ScheduledActivity } from '../models/ScheduledActivity';
 import { Outfit } from '../models/Outfit';
 import { WardrobeItem } from '../models/WardrobeItem';
+import { TripItem } from '../models/TripItem';
 import { WardrobePhoto } from '../models/WardrobePhoto';
 import { MAX_PHOTO_BYTES, MAX_THUMBNAIL_BYTES, parseJpeg, toDataUrl } from '../photo';
 import { removeActivityEvents, sessionToken, syncActivity, syncPlan } from '../calendarSync';
 import { eventUrl, findConflicts, logEventManagerFailure, type CalendarEvent } from '../eventManager';
+import { createSplitter, getSpending, listSplitters, splitterUrl } from '../billSplitter';
+import { localTime } from '../outfitContext';
+import { removeItemCost, saveItemCost } from '../tripCosts';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -53,6 +57,44 @@ const requireOwnItem = async (id: string, context: any) => {
   if (!item) throw new Error('Wardrobe item not found');
   return item;
 };
+
+/** An item of a trip's lists, and the user's own plan it is in. */
+const requireOwnTripItem = async (id: string, context: any) => {
+  const item = await TripItem.findById(id);
+  if (!item) throw new Error('Item not found');
+  return { item, plan: await requireOwnPlan(item.planId, context) };
+};
+
+/** Bill Splitter is called with the user's session token, which MCP requests do not have. */
+const requireBrowserToken = (context: any) => {
+  const token = sessionToken(context);
+  if (!token) throw new Error('Bill Splitter needs a signed-in browser session');
+  return token;
+};
+
+/** An item needs the plan's splitter before it can have an expense. */
+const requireSplitter = (plan: { splitter?: { id: string } | null }) => {
+  if (!plan.splitter) throw new Error('Connect the plan to Bill Splitter first');
+  return plan.splitter.id;
+};
+
+const OBJECT_ID = /^[0-9a-f]{24}$/i;
+
+/** Check an expense an item is about to be connected to. */
+async function checkExpense(expense: { id: string; personal: boolean }, item: any, plan: any, context: any) {
+  const splitterId = requireSplitter(plan);
+  if (!OBJECT_ID.test(expense.id)) throw new Error('That is not a Bill Splitter expense id');
+  if (await TripItem.exists({ planId: plan._id, _id: { $ne: item._id }, 'expense.id': expense.id })) {
+    throw new Error('That expense already belongs to another item');
+  }
+  // Without a token (an agent) it cannot be looked up; one that is not there shows as deleted.
+  const token = sessionToken(context);
+  if (!token) return;
+  const { expenses } = await getSpending(token, splitterId);
+  if (!expenses.some((e) => e.id === expense.id && e.personal === expense.personal)) {
+    throw new Error("That expense is not in the plan's splitter");
+  }
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -148,6 +190,21 @@ export const resolvers = {
       return await Outfit.find({ planId }).populate('itemIds').sort({ date: 1, createdAt: 1 });
     }),
 
+    tripItems: requireAuth(async (_: any, { planId }: { planId: string }, context: any) => {
+      await requireOwnPlan(planId, context);
+      return await TripItem.find({ planId }).sort({ createdAt: 1, _id: 1 });
+    }),
+
+    tripSpending: requireAuth(async (_: any, { planId }: { planId: string }, context: any) => {
+      const plan = await requireOwnPlan(planId, context);
+      if (!plan.splitter) return null;
+      return await getSpending(requireBrowserToken(context), plan.splitter.id);
+    }),
+
+    splitters: requireAuth(async (_: any, __: any, context: any) => {
+      return await listSplitters(requireBrowserToken(context));
+    }),
+
     calendarConflicts: requireAuth(async (_: any, args: any, context: any) => {
       let excludeEventId: string | undefined;
       if (args.excludeActivityId) {
@@ -162,6 +219,10 @@ export const resolvers = {
     id: (parent: any) => parent._id || parent.id,
     calendarSync: (parent: any) => !!parent.calendarSync,
     otherCosts: (parent: any) => parent.otherCosts ?? [],
+    splitter: (parent: any) =>
+      parent.splitter?.id
+        ? { app: parent.splitter.app, id: parent.splitter.id, url: splitterUrl(parent.splitter.id) }
+        : null,
     // A Date would be serialized as milliseconds ("1793491200000"), which the browser cannot parse.
     startDate: (parent: any) => new Date(parent.startDate).toISOString(),
     endDate: (parent: any) => new Date(parent.endDate).toISOString(),
@@ -180,6 +241,10 @@ export const resolvers = {
       const photo = await WardrobePhoto.findOne({ itemId: parent._id });
       return photo ? toDataUrl(photo.data) : null;
     },
+  },
+
+  TripItem: {
+    id: (parent: any) => parent._id || parent.id,
   },
 
   Outfit: {
@@ -259,6 +324,7 @@ export const resolvers = {
       await ScheduledActivity.deleteMany({ placeId: { $in: placeIds } });
       await Place.deleteMany({ planId: id });
       await Outfit.deleteMany({ planId: id });
+      await TripItem.deleteMany({ planId: id });
       await Plan.findByIdAndDelete(id);
       return true;
     }),
@@ -478,6 +544,93 @@ export const resolvers = {
       await requireOwnPlan(outfit.planId, context);
       await outfit.deleteOne();
       return true;
+    }),
+
+    createTripItem: requireAuth(async (_: any, args: any, context: any) => {
+      const plan = await requireOwnPlan(args.planId, context);
+      return await TripItem.create({
+        planId: plan._id,
+        list: args.list,
+        name: args.name,
+        notes: args.notes ?? null,
+        estimatedCost: args.estimatedCost ?? null,
+      });
+    }),
+
+    updateTripItem: requireAuth(async (_: any, args: any, context: any) => {
+      const { item, plan } = await requireOwnTripItem(args.id, context);
+      // Null clears an optional field, and leaves a required one as it is.
+      if (args.list != null) item.list = args.list;
+      if (args.name != null) item.name = args.name;
+      if (args.done != null) item.done = args.done;
+      if (args.notes !== undefined) item.notes = args.notes;
+      if (args.estimatedCost !== undefined) item.estimatedCost = args.estimatedCost;
+      if (args.expense) {
+        await checkExpense(args.expense, item, plan, context);
+        item.expense = { app: 'bill-splitter', id: args.expense.id, personal: args.expense.personal };
+      } else if (args.expense === null) {
+        item.expense = null;
+      }
+      return await item.save();
+    }),
+
+    deleteTripItem: requireAuth(async (_: any, { id }: { id: string }, context: any) => {
+      const { item } = await requireOwnTripItem(id, context);
+      await item.deleteOne();
+      return true;
+    }),
+
+    setTripItemCost: requireAuth(async (_: any, args: any, context: any) => {
+      const { item, plan } = await requireOwnTripItem(args.id, context);
+      requireSplitter(plan);
+      if (!(args.amount > 0)) throw new Error('The amount must be more than 0');
+      const currency = args.currency.trim().toUpperCase();
+      if (!/^[A-Z]{3}$/.test(currency)) throw new Error('currency must be a code such as VND or CNY');
+      await saveItemCost(item, plan, requireBrowserToken(context), {
+        amount: args.amount,
+        currency,
+        personal: args.personal,
+        date: args.date ?? undefined,
+      });
+      return await TripItem.findById(item._id);
+    }),
+
+    removeTripItemCost: requireAuth(async (_: any, { id }: { id: string }, context: any) => {
+      const { item } = await requireOwnTripItem(id, context);
+      await removeItemCost(item, requireBrowserToken(context));
+      return await TripItem.findById(item._id);
+    }),
+
+    setPlanSplitter: requireAuth(async (_: any, args: any, context: any) => {
+      const plan = await requireOwnPlan(args.planId, context);
+      const splitterId: string | null = args.splitterId ?? null;
+      if (splitterId && !OBJECT_ID.test(splitterId)) throw new Error('That is not a Bill Splitter splitter id');
+      const token = sessionToken(context);
+      // An agent has no token, so its link is only checked when Bill Splitter is read.
+      if (splitterId && token) await getSpending(token, splitterId);
+      if ((plan.splitter?.id ?? null) !== splitterId) {
+        plan.splitter = splitterId ? { app: 'bill-splitter', id: splitterId } : null;
+        await plan.save();
+        await TripItem.updateMany({ planId: plan._id }, { $set: { expense: null, expenseRequest: null } });
+      }
+      return await Plan.findById(plan._id).populate('destinations');
+    }),
+
+    createPlanSplitter: requireAuth(async (_: any, args: any, context: any) => {
+      const plan = await requireOwnPlan(args.planId, context);
+      if (plan.splitter) throw new Error('The plan is already connected to a splitter');
+      const token = requireBrowserToken(context);
+      const timeZone = args.timeZone || 'Asia/Ho_Chi_Minh';
+      const user = await getUserByClerkId(context.user.id);
+      const id = await createSplitter(token, {
+        name: plan.title.slice(0, 100),
+        startDate: localTime(plan.startDate, timeZone).day,
+        endDate: localTime(plan.endDate, timeZone).day,
+        adminName: (user?.name ?? 'Me').slice(0, 50),
+      });
+      plan.splitter = { app: 'bill-splitter', id };
+      await plan.save();
+      return await Plan.findById(plan._id).populate('destinations');
     }),
   },
 };

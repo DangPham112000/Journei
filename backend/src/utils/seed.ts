@@ -5,6 +5,7 @@ import { Destination } from '../models/Destination';
 import { Plan } from '../models/Plan';
 import { Place } from '../models/Place';
 import { ScheduledActivity } from '../models/ScheduledActivity';
+import { TripItem } from '../models/TripItem';
 import { Outfit } from '../models/Outfit';
 import { WardrobeItem } from '../models/WardrobeItem';
 
@@ -111,6 +112,12 @@ export const seedMockData = async () => {
     itemIds: [shirt._id, jeans._id, jacket._id, sneakers._id, camera._id],
     note: 'Cool morning by the lake, showers possible in the afternoon.',
   });
+
+  const todo = (fields: Record<string, unknown>) => TripItem.create({ planId: plan1._id, ...fields });
+  await todo({ list: 'PREPARE', name: 'Check in online', done: true });
+  await todo({ list: 'PREPARE', name: 'Travel insurance', estimatedCost: 250000 });
+  await todo({ list: 'BUY_BEFORE', name: 'Sunscreen', notes: 'SPF 50, under 100 ml', estimatedCost: 180000 });
+  await todo({ list: 'BUY_DURING', name: 'Artichoke tea for mum', notes: 'Two boxes' });
 
   console.log('Mock data seeded successfully.');
 

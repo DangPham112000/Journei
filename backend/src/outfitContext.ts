@@ -6,7 +6,7 @@ interface Located {
 }
 
 /** yyyy-MM-dd and HH:mm of an instant, as a clock in the time zone shows it. */
-function localTime(date: Date, timeZone: string) {
+export function localTime(date: Date, timeZone: string) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-CA', {
       timeZone,

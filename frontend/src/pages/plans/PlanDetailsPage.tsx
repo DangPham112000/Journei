@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AddCategoryModal } from '../../components/AddCategoryModal';
 import { ItineraryView } from '../../components/itinerary/ItineraryView';
+import { ChecklistView } from '../../components/checklist/ChecklistView';
 import { LinkedText } from '../../components/LinkedText';
 import { locatePlace } from '@/lib/placeFinder';
 import { openInSafari } from '@/lib/openInSafari';
@@ -318,7 +319,7 @@ export default function PlanDetailsPage() {
       </div>
 
       <Tabs defaultValue="itinerary" className="flex-grow flex flex-col min-h-0">
-        <TabsList className="w-full justify-start rounded-none border-b bg-transparent p-0 mb-4 h-auto shrink-0">
+        <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden rounded-none border-b bg-transparent p-0 mb-4 h-auto shrink-0">
           <TabsTrigger value="itinerary" className="rounded-none border-0 border-b-2 border-transparent data-[active]:border-primary px-4 py-2">
             Itinerary
           </TabsTrigger>
@@ -328,6 +329,9 @@ export default function PlanDetailsPage() {
           <TabsTrigger value="schedule" className="rounded-none border-0 border-b-2 border-transparent data-[active]:border-primary px-4 py-2">
             Plan a time
           </TabsTrigger>
+          <TabsTrigger value="checklist" className="rounded-none border-0 border-b-2 border-transparent data-[active]:border-primary px-4 py-2">
+            Checklist
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="itinerary" className="mt-0">
@@ -336,6 +340,10 @@ export default function PlanDetailsPage() {
             places={placesData?.placesForPlan ?? []}
             activities={scheduleData?.scheduledActivitiesForPlan ?? []}
           />
+        </TabsContent>
+
+        <TabsContent value="checklist" className="mt-0">
+          <ChecklistView plan={plan} />
         </TabsContent>
 
         <TabsContent value="bucket-list" className="flex-grow mt-0 flex flex-col min-h-0">

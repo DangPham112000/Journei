@@ -13,6 +13,8 @@ export interface IPlan extends Document {
   calendarSync: boolean;
   /** Estimated costs that belong to no place, such as flights: per person, in VND. */
   otherCosts: { name: string; amount: number }[];
+  /** The splitter in Bill Splitter that holds the trip's real spending (DAN-144). */
+  splitter?: { app: 'bill-splitter'; id: string } | null;
 }
 
 const PlanSchema: Schema = new Schema({
@@ -31,6 +33,16 @@ const PlanSchema: Schema = new Schema({
       ),
     ],
     default: [],
+  },
+  splitter: {
+    type: new Schema(
+      {
+        app: { type: String, enum: ['bill-splitter'], required: true },
+        id: { type: String, required: true },
+      },
+      { _id: false },
+    ),
+    default: null,
   },
 }, { timestamps: true });
 

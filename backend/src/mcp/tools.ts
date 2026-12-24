@@ -4,7 +4,9 @@ import type { AuthUser } from '../auth';
 import { resolvers } from '../graphql/resolvers';
 import { Place } from '../models/Place';
 import { TRAVEL_MODES } from '../models/ScheduledActivity';
+import { TRIP_LISTS } from '../models/TripItem';
 import { WARDROBE_ITEM_TYPES, WARMTHS } from '../models/WardrobeItem';
+import { splitterUrl } from '../billSplitter';
 import { buildOutfitDays } from '../outfitContext';
 
 // Tools reuse the GraphQL resolvers so ownership checks (walking up to the owning plan) stay in
@@ -37,6 +39,14 @@ const estimatedCost = cost.describe(
 const travelCost = cost.describe(
   'Estimated cost per person in VND of getting here from the previous stop, e.g. a taxi or a train ticket.',
 );
+
+const tripItemFields = {
+  list: z
+    .enum(TRIP_LISTS)
+    .describe('PREPARE: to get ready before leaving (documents, bookings, packing). BUY_BEFORE: to buy before leaving. BUY_DURING: to buy on the trip'),
+  name: z.string().trim().min(1).max(200).describe('Short, with how many if it matters, e.g. "Heat patches x20"'),
+  notes: z.string().describe('Size, shop, link, who asked for it'),
+};
 
 const itemFields = {
   name: z.string().trim().min(1).describe('What the user calls it, specific enough to tell it apart, e.g. "Uniqlo black down jacket"'),
@@ -79,6 +89,16 @@ const itemView = (item: any) => ({
   quantity: item.quantity,
   notes: item.notes,
   hasPhoto: !!item.thumbnail,
+});
+
+const tripItemView = (item: any) => ({
+  id: String(item._id),
+  list: item.list,
+  name: item.name,
+  notes: item.notes,
+  done: item.done,
+  estimatedCost: item.estimatedCost,
+  billSplitterExpense: item.expense ? { id: item.expense.id, personal: item.expense.personal } : null,
 });
 
 const outfitView = (outfit: any) => ({
@@ -432,5 +452,119 @@ export function registerTools(server: McpServer, user: AuthUser) {
       annotations: { idempotentHint: true },
     },
     runWith(async (args: Record<string, unknown>) => outfitView(await M.upsertOutfit(null, args, ctx))),
+  );
+
+  server.registerTool(
+    'list_trip_items',
+    {
+      description:
+        "A plan's lists: things to prepare, to buy before the trip and to buy on it, with what is done. billSplitter is the splitter in Bill Splitter that holds the trip's real spending, or null when none is connected.",
+      inputSchema: { planId: z.string().describe('Plan id from list_plans') },
+      annotations: { readOnlyHint: true },
+    },
+    runWith(async ({ planId }: { planId: string }) => {
+      const [plan, items] = await Promise.all([
+        Q.plan(null, { id: planId }, ctx),
+        Q.tripItems(null, { planId }, ctx),
+      ]);
+      return {
+        billSplitter: plan.splitter ? { splitterId: plan.splitter.id, url: splitterUrl(plan.splitter.id) } : null,
+        items: items.map(tripItemView),
+      };
+    }),
+  );
+
+  server.registerTool(
+    'create_trip_items',
+    {
+      description:
+        'Add one or more things to prepare or buy for a trip. An item whose name is already in the same list is skipped and returned under duplicates; send it again with allowDuplicate only if the user wants it twice.',
+      inputSchema: {
+        planId: z.string(),
+        items: z
+          .array(
+            z.object({
+              list: tripItemFields.list,
+              name: tripItemFields.name,
+              notes: tripItemFields.notes.optional(),
+              estimatedCost: estimatedCost.optional(),
+            }),
+          )
+          .min(1)
+          .max(100),
+        allowDuplicate: z.boolean().optional().describe('Default false'),
+      },
+    },
+    runWith(
+      async ({ planId, items, allowDuplicate }: {
+        planId: string;
+        items: { list: string; name: string; notes?: string; estimatedCost?: number }[];
+        allowDuplicate?: boolean;
+      }) => {
+        const keyOf = (item: { list: string; name: string }) => `${item.list}:${item.name.trim().toLowerCase()}`;
+        const known = new Set<string>((await Q.tripItems(null, { planId }, ctx)).map(keyOf));
+        const created = [];
+        const duplicates = [];
+        for (const item of items) {
+          if (!allowDuplicate && known.has(keyOf(item))) {
+            duplicates.push(item.name);
+            continue;
+          }
+          created.push(tripItemView(await M.createTripItem(null, { planId, ...item }, ctx)));
+          known.add(keyOf(item));
+        }
+        return { created, duplicates };
+      },
+    ),
+  );
+
+  server.registerTool(
+    'update_trip_item',
+    {
+      description:
+        "Change a thing to prepare or buy, or tick it off with done. Only the fields you pass are changed. To record what the user paid: add the expense with Bill Splitter's own tools to the splitter from list_trip_items, then pass its id here as billSplitterExpense, so both apps show it.",
+      inputSchema: {
+        itemId: z.string().describe('Item id from list_trip_items'),
+        list: tripItemFields.list.optional(),
+        name: tripItemFields.name.optional(),
+        notes: tripItemFields.notes.nullable().optional(),
+        done: z.boolean().optional(),
+        estimatedCost: estimatedCost.nullable().optional(),
+        billSplitterExpense: z
+          .object({
+            id: z.string().describe('Expense id returned by Bill Splitter'),
+            personal: z.boolean().describe('True for add_personal_expense, false for add_expense'),
+          })
+          .nullable()
+          .optional()
+          .describe('What was really paid. Null disconnects it, without deleting it in Bill Splitter'),
+      },
+    },
+    runWith(async ({ itemId, billSplitterExpense, ...rest }: { itemId: string; billSplitterExpense?: unknown; [k: string]: unknown }) =>
+      tripItemView(await M.updateTripItem(null, { id: itemId, expense: billSplitterExpense, ...rest }, ctx)),
+    ),
+  );
+
+  server.registerTool(
+    'link_plan_to_splitter',
+    {
+      description:
+        "Connect a plan to the splitter in Bill Splitter that holds the trip's real spending. Find or create the splitter with Bill Splitter's own tools. Refused when the plan already has another one: the user changes that in the app.",
+      inputSchema: { planId: z.string(), splitterId: z.string().describe('Splitter id from Bill Splitter') },
+      annotations: { idempotentHint: true },
+    },
+    runWith(async ({ planId, splitterId }: { planId: string; splitterId: string }) => {
+      const plan = await Q.plan(null, { id: planId }, ctx);
+      if (!plan) throw new Error('Plan not found');
+      if (plan.splitter && plan.splitter.id !== splitterId) {
+        return {
+          linked: false,
+          reason: 'The plan is already connected to another splitter. The user can change it in the app.',
+          splitterId: plan.splitter.id,
+        };
+      }
+      await M.setPlanSplitter(null, { planId, splitterId }, ctx);
+      return { linked: true, splitterId, url: splitterUrl(splitterId) };
+    }),
   );
 }

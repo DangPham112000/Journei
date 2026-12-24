@@ -13,9 +13,10 @@ const publicOrigin = () => (process.env.FRONTEND_URL || 'http://localhost:5173')
 /** What an agent has to know before it picks a tool. */
 const instructions = () =>
   [
-    'Journei: the trip plans and wardrobe of the signed-in user.',
+    'Journei: the trip plans, trip lists and wardrobe of the signed-in user.',
     `Current time: ${new Date().toISOString()}. Send times as ISO 8601 with an offset.`,
     'Costs are estimates per person in VND; money already spent belongs in Bill Splitter.',
+    'Each plan has lists of things to prepare, to buy before the trip and to buy on it: list_trip_items, create_trip_items, update_trip_item. When the user bought something, add what they paid in Bill Splitter (shared, or personal when it is just for them), then tick the item off here with that expense.',
     'To suggest what to wear: call get_outfit_context, choose from the wardrobe for each day by feels-like temperature, rain or snow, wind, what the stops involve (walking, skiing, a nice dinner) and colours that look good in the scenery, tell the user, then save with upsert_outfit.',
     'Dress in layers where outdoor cold meets heated rooms, mind that few clothes means wearing them again, and include the electronics the day needs. Say plainly when the wardrobe lacks something the weather calls for; never invent items.',
     'Nothing can be deleted from here: that is done in the app.',

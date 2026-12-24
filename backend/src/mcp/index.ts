@@ -31,7 +31,7 @@ async function authenticate(req: Request): Promise<AuthUser | null> {
 
 export function createMcpRouter(): Router {
   const router = express.Router();
-  const metadataUrl = `${publicOrigin()}/.well-known/oauth-protected-resource`;
+  const metadataUrl = `${publicOrigin()}/.well-known/oauth-protected-resource/mcp`;
 
   // RFC 9728: tells MCP clients which authorization server to use.
   const protectedResource = (_req: Request, res: Response) => {
@@ -40,6 +40,10 @@ export function createMcpRouter(): Router {
       resource: `${publicOrigin()}/mcp`,
       ...(issuer && { authorization_servers: [issuer] }),
       bearer_methods_supported: ['header'],
+      // Without this, clients ask for every scope Clerk advertises, including ones it does not
+      // grant them, and Clerk turns the sign-in down.
+      scopes_supported: ['profile', 'email'],
+      resource_name: 'Journei',
     });
   };
   router.get('/.well-known/oauth-protected-resource', protectedResource);

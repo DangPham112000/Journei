@@ -17,7 +17,9 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AddCategoryModal } from '../../components/AddCategoryModal';
 import { ItineraryView } from '../../components/itinerary/ItineraryView';
+import { LinkedText } from '../../components/LinkedText';
 import { locatePlace } from '@/lib/placeFinder';
+import { openInSafari } from '@/lib/openInSafari';
 
 const formatRange = (start: string, end: string) =>
   `${new Date(start).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })} - ${new Date(end).toLocaleTimeString([], { timeStyle: 'short' })}`;
@@ -33,7 +35,7 @@ function ConflictList({ conflicts }: { conflicts: CalendarEventFieldsFragment[] 
       <ul className="mt-1 flex flex-col gap-1">
         {conflicts.map((c) => (
           <li key={c.id}>
-            <a href={c.url} target="_blank" rel="noreferrer" className="text-amber-900 hover:underline">
+            <a href={c.url} target="_blank" rel="noreferrer" onClick={openInSafari} className="text-amber-900 hover:underline">
               {c.title}
             </a>{' '}
             <span className="text-muted-foreground">{formatRange(c.startTime, c.endTime)}</span>
@@ -372,12 +374,12 @@ export default function PlanDetailsPage() {
                                <div className="text-sm">💰 {place.priceRange}</div>
                              )}
                              {place.notes && (
-                               <div className="text-sm italic text-gray-600">"{place.notes}"</div>
+                               <div className="whitespace-pre-line text-sm italic text-gray-600">"<LinkedText text={place.notes} />"</div>
                              )}
                              {place.reviewLinks && place.reviewLinks.length > 0 && (
                                <div className="mt-2 flex flex-wrap gap-2">
                                  {place.reviewLinks.map((link, idx) => (
-                                   <a key={idx} href={link} target="_blank" rel="noreferrer" className="text-xs text-blue-600 flex items-center hover:underline">
+                                   <a key={idx} href={link} target="_blank" rel="noreferrer" onClick={openInSafari} className="text-xs text-blue-600 flex items-center hover:underline">
                                       Link {idx + 1} <ExternalLink className="w-3 h-3 ml-1" />
                                    </a>
                                  ))}
@@ -615,7 +617,7 @@ export default function PlanDetailsPage() {
                <div className="flex flex-col gap-2 text-sm">
                  <p className="text-muted-foreground">{formatRange(activityToEdit.startTime, activityToEdit.endTime)}</p>
                  {activityToEdit.calendarEvent && (
-                   <a href={activityToEdit.calendarEvent.url} target="_blank" rel="noreferrer" className="flex items-center text-blue-600 hover:underline">
+                   <a href={activityToEdit.calendarEvent.url} target="_blank" rel="noreferrer" onClick={openInSafari} className="flex items-center text-blue-600 hover:underline">
                      Open in Event Manager <ExternalLink className="w-3 h-3 ml-1" />
                    </a>
                  )}

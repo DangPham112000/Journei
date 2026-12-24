@@ -53,6 +53,10 @@ jobs:
             set -e
             cd /opt/journei
 
+            # Never drop without a copy (DAN-64): set -e stops here if the dump fails. The script
+            # comes from the last deploy; its header has the restore command.
+            doppler run -- bash scripts/backup-db.sh "pre-clear-$(date -u +%Y%m%dT%H%M%SZ)"
+
             echo "Dropping every collection in journey-planner..."
             doppler run -- docker run --rm --network ecosystem -e MONGO_PASSWORD mongo:7 sh -c \
               'mongosh --quiet "mongodb://journei:$MONGO_PASSWORD@ecosystem-mongo:27017/journey-planner?authSource=admin" --eval "db.getCollectionNames().forEach((c) => { db.getCollection(c).drop(); print(\"dropped \" + c); })"'

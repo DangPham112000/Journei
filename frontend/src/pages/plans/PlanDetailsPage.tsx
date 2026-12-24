@@ -99,10 +99,11 @@ export default function PlanDetailsPage() {
         variables: {
           startTime: selectedTimeRange.start.toISOString(),
           endTime: selectedTimeRange.end.toISOString(),
+          planId: id,
         },
       });
     }
-  }, [confirmScheduleModalOpen, selectedTimeRange, getConflicts]);
+  }, [confirmScheduleModalOpen, selectedTimeRange, getConflicts, id]);
 
   if (planLoading || placesLoading) {
     return (

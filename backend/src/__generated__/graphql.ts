@@ -380,7 +380,8 @@ export type Query = {
   __typename?: 'Query';
   /**
    * The user's joined Event Manager events overlapping a time range, skipping the event of
-   * excludeActivityId (the activity being moved). Empty when Event Manager cannot be reached.
+   * excludeActivityId (the activity being moved) and, with planId, an event that spans that whole
+   * trip. Empty when Event Manager cannot be reached.
    */
   calendarConflicts: Array<CalendarEvent>;
   categories: Array<Category>;
@@ -408,6 +409,7 @@ export type Query = {
 export type QueryCalendarConflictsArgs = {
   endTime: Scalars['String']['input'];
   excludeActivityId?: InputMaybe<Scalars['ID']['input']>;
+  planId?: InputMaybe<Scalars['ID']['input']>;
   startTime: Scalars['String']['input'];
 };
 
@@ -454,7 +456,8 @@ export type QueryWardrobeItemArgs = {
 export type ScheduledActivity = {
   __typename?: 'ScheduledActivity';
   /**
-   * The user's joined Event Manager events that overlap this activity, other than its own event.
+   * The user's joined Event Manager events that overlap this activity, other than its own event
+   * and an event that spans the whole trip.
    * Empty when Event Manager cannot be reached.
    */
   calendarConflicts: Array<CalendarEvent>;

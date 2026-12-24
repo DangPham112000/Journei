@@ -3,11 +3,13 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { AuthUser } from '../auth';
 import { resolvers } from '../graphql/resolvers';
 import { Place } from '../models/Place';
-import { TRAVEL_MODES } from '../models/ScheduledActivity';
+import { Plan } from '../models/Plan';
+import { ScheduledActivity, TRAVEL_MODES } from '../models/ScheduledActivity';
 import { TRIP_LISTS } from '../models/TripItem';
 import { WARDROBE_ITEM_TYPES, WARMTHS } from '../models/WardrobeItem';
 import { splitterUrl } from '../billSplitter';
 import { buildOutfitDays } from '../outfitContext';
+import { findScheduleConflicts, type ScheduleConflict } from '../scheduleConflicts';
 import { MAX_PHOTO_BYTES, MAX_THUMBNAIL_BYTES } from '../photo';
 import { createPhotoLink, PHOTO_LINK_MINUTES } from './photoUpload';
 
@@ -29,6 +31,30 @@ const location = z
   .describe(
     'Coordinates (WGS 84), so the place and the route to it appear on the trip map. Look them up; leave out if unsure, and the user can find the place on the map in the app.',
   );
+
+/** Used when an agent does not say which time zone the user is in. */
+export const DEFAULT_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+
+const allowConflict = z
+  .boolean()
+  .optional()
+  .describe(
+    'Save even if the time overlaps other activities. Leave out first; if conflicts are reported, ask the user before retrying with true.',
+  );
+
+/** Check a time range from an agent; the message is shown to it. */
+function parseRange(startTime: string | Date, endTime: string | Date) {
+  const start = new Date(startTime);
+  const end = new Date(endTime);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    throw new Error('startTime and endTime must be ISO 8601 date-times with an offset.');
+  }
+  if (end <= start) throw new Error('endTime must be after startTime.');
+  return { start, end };
+}
+
+const CONFLICT_REASON =
+  'The time overlaps other activities in Journei. Ask the user, then retry with allowConflict=true or pick another time.';
 
 const travelMode = z
   .enum(TRAVEL_MODES)
@@ -111,6 +137,16 @@ const outfitView = (outfit: any) => ({
   note: outfit.note,
 });
 
+/** The user's own activity, to fill in the times an update leaves out. */
+async function ownActivity(id: string, userId: string) {
+  const activity = await ScheduledActivity.findById(id);
+  const place = activity && (await Place.findById(activity.placeId));
+  if (!activity || !place || !(await Plan.exists({ _id: place.planId, userId }))) {
+    throw new Error('Activity not found');
+  }
+  return activity;
+}
+
 const toResult = (data: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
 });
@@ -139,7 +175,7 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
 
   server.registerTool(
     'list_plans',
-    { description: 'List all trip plans of the signed-in user, ordered by start date.' },
+    { description: 'List all trip plans of the signed-in user, ordered by start date.', annotations: { readOnlyHint: true } },
     run(() => Q.myPlans(null, {}, ctx)),
   );
 
@@ -149,6 +185,7 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
       description:
         'Get one trip plan with its places and scheduled activities. Fails if the plan is not the signed-in user\'s.',
       inputSchema: { planId: z.string().describe('Plan id from list_plans') },
+      annotations: { readOnlyHint: true },
     },
     runWith(async ({ planId }: { planId: string }) => {
       const [plan, places, activities] = await Promise.all([
@@ -162,13 +199,13 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
 
   server.registerTool(
     'list_destinations',
-    { description: 'List all known destinations (shared by every user). Use their ids when creating plans and places.' },
+    { description: 'List all known destinations (shared by every user). Use their ids when creating plans and places.', annotations: { readOnlyHint: true } },
     run(() => Q.destinations()),
   );
 
   server.registerTool(
     'list_categories',
-    { description: 'List all place categories (shared by every user), e.g. food or sightseeing.' },
+    { description: 'List all place categories (shared by every user), e.g. food or sightseeing.', annotations: { readOnlyHint: true } },
     run(() => Q.categories()),
   );
 
@@ -178,6 +215,7 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
       description:
         'Get or create a destination by name (shared by every user). Call list_destinations first to avoid near-duplicates.',
       inputSchema: { name: z.string().min(1) },
+      annotations: { idempotentHint: true },
     },
     runWith(({ name }: { name: string }) => M.createDestination(null, { name }, ctx)),
   );
@@ -188,6 +226,7 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
       description:
         'Get or create a place category by name (shared by every user). Call list_categories first to avoid near-duplicates.',
       inputSchema: { name: z.string().min(1) },
+      annotations: { idempotentHint: true },
     },
     runWith(({ name }: { name: string }) => M.createCategory(null, { name }, ctx)),
   );
@@ -198,6 +237,7 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
       description:
         'Places other travellers saved for a destination, as inspiration. Personal notes are omitted.',
       inputSchema: { destinationId: z.string() },
+      annotations: { readOnlyHint: true },
     },
     runWith(async ({ destinationId }: { destinationId: string }) => {
       const places = await Q.recommendedPlaces(null, { destinationId }, ctx);
@@ -287,20 +327,62 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
   );
 
   server.registerTool(
+    'check_schedule_conflicts',
+    {
+      description:
+        "The user's activities, in any of their plans, that overlap a time range. Checks Journei only: for the rest of the user's calendar, use Event Manager's check_availability when it is connected.",
+      inputSchema: {
+        startTime: dateTime,
+        endTime: dateTime,
+        excludeActivityId: z.string().optional().describe('The activity being moved, so it does not conflict with itself'),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    runWith(async (args: { startTime: string; endTime: string; excludeActivityId?: string }) => {
+      const { start, end } = parseRange(args.startTime, args.endTime);
+      const conflicts = await findScheduleConflicts(user.id, start, end, args.excludeActivityId);
+      return { free: conflicts.length === 0, conflicts };
+    }),
+  );
+
+  server.registerTool(
     'create_scheduled_activity',
     {
-      description: 'Schedule a visit to a place at a given time window.',
-      inputSchema: { placeId: z.string(), startTime: dateTime, endTime: dateTime, travelMode: travelMode.optional(), travelCost: travelCost.optional() },
+      description:
+        "Schedule a visit to a place at a given time window. Refuses and lists the overlapping activities if the time is taken, unless allowConflict is true.",
+      inputSchema: {
+        placeId: z.string(),
+        startTime: dateTime,
+        endTime: dateTime,
+        travelMode: travelMode.optional(),
+        travelCost: travelCost.optional(),
+        allowConflict,
+      },
     },
-    runWith((args: Record<string, unknown>) =>
-      M.createScheduledActivity(null, args, ctx),
+    runWith(
+      async ({ allowConflict, ...args }: {
+        placeId: string;
+        startTime: string;
+        endTime: string;
+        allowConflict?: boolean;
+        [k: string]: unknown;
+      }) => {
+        const { start, end } = parseRange(args.startTime, args.endTime);
+        const conflicts = await findScheduleConflicts(user.id, start, end);
+        if (conflicts.length > 0 && !allowConflict) {
+          return { created: false, reason: CONFLICT_REASON, conflicts };
+        }
+        const activity = await M.createScheduledActivity(null, args, ctx);
+        return { created: true, activity, ...(conflicts.length > 0 && { overlapsWith: conflicts }) };
+      },
     ),
   );
 
   server.registerTool(
     'update_scheduled_activity',
     {
-      description: 'Move or retime a scheduled activity. Only the fields you pass are changed.',
+      description:
+        'Move or retime a scheduled activity. Only the fields you pass are changed. When the time changes, refuses on overlap unless allowConflict is true.',
       inputSchema: {
         activityId: z.string(),
         placeId: z.string().optional(),
@@ -308,10 +390,29 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
         endTime: dateTime.optional(),
         travelMode: travelMode.nullable().optional().describe('How the user gets here from the previous stop; null goes back to the default'),
         travelCost: travelCost.nullable().optional(),
+        allowConflict,
       },
     },
-    runWith(({ activityId, ...rest }: { activityId: string; [k: string]: unknown }) =>
-      M.updateScheduledActivity(null, { id: activityId, ...rest }, ctx),
+    runWith(
+      async ({ activityId, allowConflict, ...rest }: {
+        activityId: string;
+        startTime?: string;
+        endTime?: string;
+        allowConflict?: boolean;
+        [k: string]: unknown;
+      }) => {
+        let conflicts: ScheduleConflict[] = [];
+        if (rest.startTime || rest.endTime) {
+          const current = await ownActivity(activityId, user.id);
+          const { start, end } = parseRange(rest.startTime ?? current.startTime, rest.endTime ?? current.endTime);
+          conflicts = await findScheduleConflicts(user.id, start, end, activityId);
+          if (conflicts.length > 0 && !allowConflict) {
+            return { updated: false, reason: CONFLICT_REASON, conflicts };
+          }
+        }
+        const activity = await M.updateScheduledActivity(null, { id: activityId, ...rest }, ctx);
+        return { updated: true, activity, ...(conflicts.length > 0 && { overlapsWith: conflicts }) };
+      },
     ),
   );
 
@@ -425,11 +526,11 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
         planId: z.string().describe('Plan id from list_plans'),
         timeZone: timeZoneName
           .optional()
-          .describe("The user's own IANA time zone, which the app uses to split the trip into days. Default Asia/Ho_Chi_Minh"),
+          .describe("The user's own IANA time zone, which the app uses to split the trip into days. Default " + DEFAULT_TIME_ZONE),
       },
       annotations: { readOnlyHint: true },
     },
-    runWith(async ({ planId, timeZone = 'Asia/Ho_Chi_Minh' }: { planId: string; timeZone?: string }) => {
+    runWith(async ({ planId, timeZone = DEFAULT_TIME_ZONE }: { planId: string; timeZone?: string }) => {
       const plan = await Q.plan(null, { id: planId }, ctx);
       if (!plan) throw new Error('Plan not found');
       const [activities, outfits, wardrobe] = await Promise.all([

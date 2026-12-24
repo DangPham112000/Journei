@@ -283,3 +283,25 @@ mutation SetPlanCalendarSync($planId: ID!, $enabled: Boolean!) {
     calendarSync
   }
 }
+
+mutation UpdatePlanDetails($id: ID!, $title: String, $startDate: String, $endDate: String) {
+  updatePlan(id: $id, title: $title, startDate: $startDate, endDate: $endDate) {
+    id
+    title
+    startDate
+    endDate
+  }
+}
+
+mutation UpdatePlaceDetails($id: ID!, $name: String, $priceRange: String, $notes: String) {
+  updatePlace(id: $id, name: $name, priceRange: $priceRange, notes: $notes) {
+    id
+    name
+    priceRange
+    notes
+  }
+}
+
+mutation DeletePlace($id: ID!) {
+  deletePlace(id: $id)
+}

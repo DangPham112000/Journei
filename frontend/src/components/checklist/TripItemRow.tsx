@@ -11,7 +11,7 @@ import {
   type UpdateTripItemMutationVariables,
 } from '../../__generated__/graphql';
 import { InlineCost } from '../itinerary/InlineCost';
-import { InlineText } from '../wardrobe/InlineText';
+import { InlineText } from '../InlineText';
 import { CostEditor } from './CostEditor';
 
 interface TripItemRowProps {

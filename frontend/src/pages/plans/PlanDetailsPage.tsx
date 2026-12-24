@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { useGetPlanQuery, useGetPlacesForPlanQuery, useGetCategoriesQuery, useCreatePlaceMutation, useGetRecommendedPlacesLazyQuery, useGetScheduledActivitiesForPlanQuery, useCreateScheduledActivityMutation, useDeleteScheduledActivityMutation, useUpdatePlaceVisitStatusMutation, useUpdateScheduledActivityMutation, useSetPlanCalendarSyncMutation, useGetCalendarConflictsLazyQuery, useSetPlaceLocationMutation } from '../../__generated__/graphql';
+import { useGetPlanQuery, useGetPlacesForPlanQuery, useGetCategoriesQuery, useCreatePlaceMutation, useGetRecommendedPlacesLazyQuery, useGetScheduledActivitiesForPlanQuery, useCreateScheduledActivityMutation, useDeleteScheduledActivityMutation, useUpdatePlaceVisitStatusMutation, useUpdateScheduledActivityMutation, useSetPlanCalendarSyncMutation, useGetCalendarConflictsLazyQuery, useSetPlaceLocationMutation, useUpdatePlanDetailsMutation, useDeletePlaceMutation } from '../../__generated__/graphql';
 import type { CalendarEventFieldsFragment, PlaceLocationInput } from '../../__generated__/graphql';
 import ScheduleGrid from '../../components/ScheduleGrid';
 import { Loader2, Plus, ArrowLeft, ExternalLink, MapPin, CalendarCheck, CalendarPlus, AlertTriangle } from 'lucide-react';
@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -18,7 +18,14 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { AddCategoryModal } from '../../components/AddCategoryModal';
 import { ItineraryView } from '../../components/itinerary/ItineraryView';
 import { ChecklistView } from '../../components/checklist/ChecklistView';
-import { LinkedText } from '../../components/LinkedText';
+import { DisabledReason } from '../../components/DisabledReason';
+import { InlineRange } from '../../components/InlineRange';
+import { InlineText } from '../../components/InlineText';
+import { MoreOptionsToggle } from '../../components/MoreOptions';
+import { PlaceCard } from '../../components/PlaceCard';
+import type { PlanPlace } from '@/lib/itinerary';
+import { useMoreOptions } from '@/lib/moreOptions';
+import { errorText } from '@/lib/wardrobe';
 import { locatePlace } from '@/lib/placeFinder';
 import { openInSafari } from '@/lib/openInSafari';
 
@@ -64,6 +71,13 @@ export default function PlanDetailsPage() {
 
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [addCatModalOpen, setAddCatModalOpen] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+  const placeOptions = useMoreOptions('place');
+
+  const [updatePlan] = useUpdatePlanDetailsMutation();
+  const [deletePlace, { loading: deletingPlace }] = useDeletePlaceMutation();
+  const [placeToDelete, setPlaceToDelete] = useState<PlanPlace | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const [name, setName] = useState('');
   const [selectedDestId, setSelectedDestId] = useState('');
@@ -126,8 +140,11 @@ export default function PlanDetailsPage() {
 
   const handleAddOpen = () => {
     setAddModalOpen(true);
+    setAddError(null);
+    placeOptions.reset(false);
     setName('');
-    setSelectedDestId(plan.destinations.length === 1 ? plan.destinations[0].id : '');
+    if (plan.destinations.length === 1) handleDestChange(plan.destinations[0].id);
+    else setSelectedDestId('');
     setSelectedCatId('');
     setPriceRange('');
     setNotes('');
@@ -142,7 +159,20 @@ export default function PlanDetailsPage() {
     }
   };
 
+  const confirmDeletePlace = async () => {
+    if (!placeToDelete) return;
+    setDeleteError(null);
+    try {
+      await deletePlace({ variables: { id: placeToDelete.id } });
+      await Promise.all([refetchPlaces(), refetchSchedule()]);
+      setPlaceToDelete(null);
+    } catch (e) {
+      setDeleteError(errorText(e));
+    }
+  };
+
   const handleCreateSubmit = async () => {
+    setAddError(null);
     try {
       const location = recLocation?.name === name ? recLocation.location : null;
       const { data: created } = await createPlace({
@@ -168,6 +198,7 @@ export default function PlanDetailsPage() {
       }
     } catch (e) {
       console.error(e);
+      setAddError(errorText(e));
     }
   };
 
@@ -287,6 +318,13 @@ export default function PlanDetailsPage() {
       }
   };
 
+  const missingForPlace = [
+    !selectedDestId && 'a destination',
+    !selectedCatId && 'a category',
+    !name.trim() && 'a name',
+  ].filter((part): part is string => !!part);
+  const visitsToDelete = scheduleData?.scheduledActivitiesForPlan.filter(a => a.place.id === placeToDelete?.id).length ?? 0;
+
   // Derive scheduled place IDs to split the bucket list in Tab 2
   const scheduledPlaceIds = new Set(scheduleData?.scheduledActivitiesForPlan.map(a => a.place.id) || []);
   const unscheduledPlaces = placesData?.placesForPlan.filter(p => !scheduledPlaceIds.has(p.id)) || [];
@@ -311,11 +349,31 @@ export default function PlanDetailsPage() {
         <Button variant="ghost" size="icon-lg" aria-label="Back to my plans" onClick={() => navigate('/plans')}>
           <ArrowLeft className="w-5 h-5" />
         </Button>
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight break-words lg:text-3xl">{plan.title}</h1>
-          <p className="text-sm text-muted-foreground">
-            {new Date(plan.startDate).toLocaleDateString()} - {new Date(plan.endDate).toLocaleDateString()}
-          </p>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">
+            <InlineText
+              value={plan.title}
+              label="Name of the plan"
+              placeholder="Name"
+              required
+              inputClassName="w-full"
+              onSave={(title) => updatePlan({ variables: { id: plan.id, title } })}
+            />
+          </h1>
+          <InlineRange
+            type="date"
+            start={new Date(plan.startDate)}
+            end={new Date(plan.endDate)}
+            label="the trip"
+            className="text-sm text-muted-foreground"
+            onSave={(start, end) =>
+              updatePlan({
+                variables: { id: plan.id, startDate: start.toISOString(), endDate: end.toISOString() },
+              })
+            }
+          >
+            {`${new Date(plan.startDate).toLocaleDateString()} - ${new Date(plan.endDate).toLocaleDateString()}`}
+          </InlineRange>
         </div>
       </div>
 
@@ -360,38 +418,15 @@ export default function PlanDetailsPage() {
                    </div>
                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                      {places.map(place => (
-                        <Card key={place.id}>
-                          <CardContent className="flex flex-col gap-2">
-                             <div className="flex justify-between items-start">
-                               <h3 className="font-semibold">{place.name}</h3>
-                               <Badge
-                                  variant={place.visitStatus === 'VISITED' ? 'default' : 'secondary'}
-                                  className="cursor-pointer"
-                                  onClick={() => toggleVisitStatus(place.id, place.visitStatus)}
-                                >
-                                  {place.visitStatus}
-                                </Badge>
-                             </div>
-                             <div className="text-sm text-muted-foreground">
-                               {place.category.name}
-                             </div>
-                             {place.priceRange && (
-                               <div className="text-sm">💰 {place.priceRange}</div>
-                             )}
-                             {place.notes && (
-                               <div className="whitespace-pre-line text-sm text-foreground/85"><LinkedText text={place.notes} /></div>
-                             )}
-                             {place.reviewLinks && place.reviewLinks.length > 0 && (
-                               <div className="mt-2 flex flex-wrap gap-2">
-                                 {place.reviewLinks.map((link, idx) => (
-                                   <a key={idx} href={link} target="_blank" rel="noreferrer" onClick={openInSafari} className="text-xs text-primary-soft-foreground flex items-center hover:underline">
-                                      Link {idx + 1} <ExternalLink className="w-3 h-3 ml-1" />
-                                   </a>
-                                 ))}
-                               </div>
-                             )}
-                          </CardContent>
-                        </Card>
+                        <PlaceCard
+                          key={place.id}
+                          place={place}
+                          onToggleVisited={() => toggleVisitStatus(place.id, place.visitStatus)}
+                          onDelete={() => {
+                            setDeleteError(null);
+                            setPlaceToDelete(place);
+                          }}
+                        />
                      ))}
                    </div>
                  </div>
@@ -500,11 +535,11 @@ export default function PlanDetailsPage() {
             <DialogTitle>Add a place</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col md:flex-row grow min-h-0 border-t">
-              <ScrollArea className="flex-1 px-5 py-4 md:border-r">
+              <ScrollArea className="min-h-0 flex-3 px-5 py-4 md:flex-1 md:border-r">
                 <div className="flex flex-col gap-4 pr-2 pb-4">
                   <div className="grid gap-2">
                     <Label>Destination</Label>
-                    <Select value={selectedDestId} onValueChange={(val) => val && handleDestChange(val)}>
+                    <Select items={plan.destinations.map(d => ({ value: d.id, label: d.name }))} value={selectedDestId} onValueChange={(val) => val && handleDestChange(val)}>
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="Select destination" />
                       </SelectTrigger>
@@ -519,7 +554,7 @@ export default function PlanDetailsPage() {
                   <div className="grid gap-2">
                     <Label>Category</Label>
                     <div className="flex gap-2">
-                      <Select value={selectedCatId} onValueChange={(val) => val && setSelectedCatId(val)}>
+                      <Select items={catData?.categories.map(c => ({ value: c.id, label: c.name })) ?? []} value={selectedCatId} onValueChange={(val) => val && setSelectedCatId(val)}>
                         <SelectTrigger className="grow">
                           <SelectValue placeholder="Select category" />
                         </SelectTrigger>
@@ -538,28 +573,41 @@ export default function PlanDetailsPage() {
                     <Input value={name} onChange={e => setName(e.target.value)} />
                   </div>
 
+                  <MoreOptionsToggle
+                    open={placeOptions.open}
+                    onOpenChange={placeOptions.setOpen}
+                    onPick={placeOptions.reveal}
+                    items={[
+                      { key: 'price', label: priceRange, field: 'place-price', hint: 'Change the price range' },
+                      { key: 'notes', label: notes, field: 'place-notes', hint: 'Change the notes' },
+                      { key: 'link', label: reviewLinkInput && 'review link', field: 'place-link', hint: 'Change the review link' },
+                    ].filter((item) => item.label)}
+                  />
+
+                  {placeOptions.open && (<>
                   <div className="grid gap-2">
-                    <Label>Price Range</Label>
-                    <Input placeholder="e.g. 50k - 100k VND" value={priceRange} onChange={e => setPriceRange(e.target.value)} />
+                    <Label htmlFor="place-price">Price Range</Label>
+                    <Input id="place-price" placeholder="e.g. 50k - 100k VND" value={priceRange} onChange={e => setPriceRange(e.target.value)} />
                   </div>
 
                   <div className="grid gap-2">
-                    <Label>Notes</Label>
-                    <Textarea value={notes} onChange={e => setNotes(e.target.value)} />
+                    <Label htmlFor="place-notes">Notes</Label>
+                    <Textarea id="place-notes" value={notes} onChange={e => setNotes(e.target.value)} />
                   </div>
 
                   <div className="grid gap-2">
-                    <Label>Review Link</Label>
-                    <Input value={reviewLinkInput} onChange={e => setReviewLinkInput(e.target.value)} />
+                    <Label htmlFor="place-link">Review Link</Label>
+                    <Input id="place-link" value={reviewLinkInput} onChange={e => setReviewLinkInput(e.target.value)} />
                   </div>
+                  </>)}
                 </div>
               </ScrollArea>
 
-              <div className="flex-1 bg-muted flex flex-col min-h-0">
+              <div className="flex-2 bg-muted flex flex-col min-h-0 md:flex-1">
                  <div className="p-4 border-b shrink-0 font-semibold text-sm ">
                     Recommendations
                  </div>
-                 <ScrollArea className="grow p-4">
+                 <ScrollArea className="min-h-0 grow p-4">
                     {!selectedDestId ? (
                        <p className="text-sm text-muted-foreground text-center mt-4">Select a destination to see recommendations</p>
                     ) : recLoading ? (
@@ -585,15 +633,35 @@ export default function PlanDetailsPage() {
               </div>
           </div>
           <DialogFooter className="mx-0 mb-0 shrink-0">
-            {(!name || !selectedDestId || !selectedCatId) && (
-              <p className="self-center text-xs text-muted-foreground sm:mr-auto">
-                Choose a destination and a category, and write a name.
-              </p>
-            )}
+            {addError && <p className="self-center text-sm text-destructive sm:mr-auto">{addError}</p>}
             <div className="flex gap-2 w-full sm:w-auto sm:justify-end">
               <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => setAddModalOpen(false)}>Cancel</Button>
-              <Button className="flex-1 sm:flex-none" onClick={handleCreateSubmit} disabled={!name || !selectedDestId || !selectedCatId}>Add place</Button>
+              <DisabledReason
+                className="flex flex-1 *:grow sm:flex-none"
+                reason={missingForPlace.length > 0 && `Still needed: ${missingForPlace.join(', ')}.`}
+              >
+                <Button className="flex-1 sm:flex-none" onClick={handleCreateSubmit} disabled={missingForPlace.length > 0}>Add place</Button>
+              </DisabledReason>
             </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!placeToDelete} onOpenChange={(o) => !o && setPlaceToDelete(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete {placeToDelete?.name}?</DialogTitle>
+            <DialogDescription>
+              {visitsToDelete > 0 && `Its ${visitsToDelete === 1 ? 'visit' : `${visitsToDelete} visits`} in the itinerary ${visitsToDelete === 1 ? 'is' : 'are'} deleted too. `}
+              This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          {deleteError && <p className="text-sm text-destructive">{deleteError}</p>}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPlaceToDelete(null)}>Cancel</Button>
+            <Button variant="destructive" disabled={deletingPlace} onClick={() => void confirmDeletePlace()}>
+              {deletingPlace ? 'Deleting…' : 'Delete'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -640,7 +708,7 @@ export default function PlanDetailsPage() {
              )}
              <div className="grid gap-2">
                 <Label>Change Place</Label>
-                <Select value={editSchedulePlaceId} onValueChange={(val) => val && setEditSchedulePlaceId(val)}>
+                <Select items={placesData?.placesForPlan.map(p => ({ value: p.id, label: p.name })) ?? []} value={editSchedulePlaceId} onValueChange={(val) => val && setEditSchedulePlaceId(val)}>
                     <SelectTrigger className="w-full">
                         <SelectValue placeholder="Select a new place" />
                     </SelectTrigger>

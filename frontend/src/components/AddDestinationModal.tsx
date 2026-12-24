@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DisabledReason } from './DisabledReason';
 
 interface AddDestinationModalProps {
   open: boolean;
@@ -41,7 +42,9 @@ export function AddDestinationModal({ open, onClose, onSuccess }: AddDestination
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={!name.trim() || loading}>Add</Button>
+          <DisabledReason reason={!name.trim() && 'Write a name first.'} className="flex *:grow">
+            <Button onClick={handleSubmit} disabled={!name.trim() || loading}>Add</Button>
+          </DisabledReason>
         </DialogFooter>
       </DialogContent>
     </Dialog>

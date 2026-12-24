@@ -33,9 +33,13 @@ import { sortItems, type Outfit } from '@/lib/wardrobe';
 import {
   useSetEstimatedCostMutation,
   useSetTravelCostMutation,
+  useUpdatePlaceDetailsMutation,
+  useUpdateScheduledActivityMutation,
+  GetScheduledActivitiesForPlanDocument,
   type TravelMode,
 } from '../../__generated__/graphql';
-import { LinkedText } from '../LinkedText';
+import { InlineNotes } from '../InlineNotes';
+import { InlineRange } from '../InlineRange';
 import { DayOutfits } from '../wardrobe/DayOutfits';
 import { InlineCost } from './InlineCost';
 import { WeatherLine } from './WeatherLine';
@@ -119,6 +123,7 @@ export function PlaceDetails({
 }) {
   const url = placeUrl(place);
   const [setEstimatedCost] = useSetEstimatedCostMutation();
+  const [updatePlace] = useUpdatePlaceDetailsMutation();
   return (
     <div className="flex flex-col gap-1 text-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -135,11 +140,11 @@ export function PlaceDetails({
           </a>
         )}
       </div>
-      {place.notes && (
-        <p className="whitespace-pre-line text-foreground/85">
-          <LinkedText text={place.notes} />
-        </p>
-      )}
+      <InlineNotes
+        value={place.notes ?? ''}
+        label={place.name}
+        onSave={(notes) => updatePlace({ variables: { id: place.id, notes } })}
+      />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         <InlineCost
           value={place.estimatedCost}
@@ -175,6 +180,29 @@ export function PlaceDetails({
         </button>
       </div>
     </div>
+  );
+}
+
+function StopTime({ stop }: { stop: Stop }) {
+  // Its day, order and calendar conflicts may change too.
+  const [update] = useUpdateScheduledActivityMutation({
+    refetchQueries: [GetScheduledActivitiesForPlanDocument],
+  });
+  return (
+    <InlineRange
+      type="time"
+      start={stop.start}
+      end={stop.end}
+      label={stop.place.name}
+      className="block text-xs text-muted-foreground tabular-nums"
+      onSave={(start, end) =>
+        update({
+          variables: { id: stop.id, startTime: start.toISOString(), endTime: end.toISOString() },
+        })
+      }
+    >
+      {`${format(stop.start, 'HH:mm')} - ${format(stop.end, 'HH:mm')}`}
+    </InlineRange>
   );
 }
 
@@ -233,10 +261,8 @@ function StopRow({
           )}
         </div>
         <div className="min-w-0 flex-1 pb-1">
+          <StopTime stop={stop} />
           <button type="button" onClick={onSelect} className="w-full text-left">
-            <span className="block text-xs tabular-nums text-muted-foreground">
-              {format(stop.start, 'HH:mm')} - {format(stop.end, 'HH:mm')}
-            </span>
             <span className="flex items-center gap-2 font-medium">
               {stop.place.name}
               {stop.place.visitStatus === 'VISITED' && <Badge variant="secondary">Visited</Badge>}

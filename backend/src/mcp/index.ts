@@ -6,16 +6,19 @@ import { getUserFromOAuthHeader, type AuthUser } from '../auth';
 import { MOCK_USER } from '../coreUsers';
 import { logger } from '../utils/logger';
 import { PHOTO_UPLOAD_PATH, receivePhoto } from './photoUpload';
-import { registerTools } from './tools';
+import { DEFAULT_TIME_ZONE, registerTools } from './tools';
 
 /** Public origin of the app (nginx serves the frontend and /mcp on the same origin). */
 const publicOrigin = () => (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
 
 /** What an agent has to know before it picks a tool. */
-const instructions = () =>
+const instructions = (user: AuthUser, now = new Date()) =>
   [
-    'Journei: the trip plans, trip lists and wardrobe of the signed-in user.',
-    `Current time: ${new Date().toISOString()}. Send times as ISO 8601 with an offset.`,
+    `Journei: the trip plans, trip lists and wardrobe of ${user.name} (${user.email}).`,
+    `Current time: ${now.toISOString()} (${new Intl.DateTimeFormat('en-GB', { timeZone: DEFAULT_TIME_ZONE, dateStyle: 'full', timeStyle: 'short' }).format(now)} in ${DEFAULT_TIME_ZONE}). Unless the user says otherwise, interpret times in ${DEFAULT_TIME_ZONE}, but the times of a trip's activities in the time zone of the place.`,
+    'Always send times as ISO 8601 with an offset.',
+    "Before scheduling or moving an activity, the create/update tools check for overlaps with the user's other activities and refuse when there are any; tell the user which ones and only retry with allowConflict=true if they agree. For the rest of the user's calendar, ask Event Manager's check_availability when it is connected.",
+    'Activities added or changed here reach the Event Manager calendar only when the user presses "Sync now" in the app.',
     'Costs are estimates per person in VND; money already spent belongs in Bill Splitter.',
     'Each plan has lists of things to prepare, to buy before the trip and to buy on it: list_trip_items, create_trip_items, update_trip_item. When the user bought something, add what they paid in Bill Splitter (shared, or personal when it is just for them), then tick the item off here with that expense.',
     'To suggest what to wear: call get_outfit_context, choose from the wardrobe for each day by feels-like temperature, rain or snow, wind, what the stops involve (walking, skiing, a nice dinner) and colours that look good in the scenery, tell the user, then save with upsert_outfit.',
@@ -61,7 +64,7 @@ async function authorizationServerMetadata(issuer: string) {
 async function authenticate(req: Request): Promise<AuthUser | null> {
   if (process.env.MOCK_MODE === 'true') {
     // Mock Mode has no Clerk: every request is the seeded mock user.
-    return { id: MOCK_USER.clerkId, email: MOCK_USER.email };
+    return { id: MOCK_USER.clerkId, email: MOCK_USER.email, name: MOCK_USER.name ?? '' };
   }
   return getUserFromOAuthHeader(req.headers.authorization);
 }
@@ -116,7 +119,7 @@ export function createMcpRouter(): Router {
     }
 
     // Stateless: a fresh server per request, so nothing is shared between users.
-    const server = new McpServer({ name: 'journei', version: '1.0.0' }, { instructions: instructions() });
+    const server = new McpServer({ name: 'journei', version: '1.0.0' }, { instructions: instructions(user) });
     registerTools(server, user, publicOrigin());
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on('close', () => {

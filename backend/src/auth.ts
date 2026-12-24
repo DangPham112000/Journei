@@ -24,9 +24,14 @@ const getAuthorizedParties = () =>
 export interface AuthUser {
   id: string;
   email: string;
+  name: string;
 }
 
-const toAuthUser = (user: JourneiUser): AuthUser => ({ id: user.id, email: user.email });
+const toAuthUser = (user: JourneiUser): AuthUser => ({
+  id: user.id,
+  email: user.email,
+  name: user.name,
+});
 
 /**
  * Resolve the signed-in user from an "Authorization: Bearer <Clerk session token>" header.

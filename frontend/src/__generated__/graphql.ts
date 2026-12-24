@@ -334,6 +334,33 @@ export type SetPlanCalendarSyncMutationVariables = Exact<{
 
 export type SetPlanCalendarSyncMutation = { setPlanCalendarSync: { id: string, calendarSync: boolean } };
 
+export type UpdatePlanDetailsMutationVariables = Exact<{
+  id: string | number;
+  title?: string | null | undefined;
+  startDate?: string | null | undefined;
+  endDate?: string | null | undefined;
+}>;
+
+
+export type UpdatePlanDetailsMutation = { updatePlan: { id: string, title: string, startDate: string, endDate: string } };
+
+export type UpdatePlaceDetailsMutationVariables = Exact<{
+  id: string | number;
+  name?: string | null | undefined;
+  priceRange?: string | null | undefined;
+  notes?: string | null | undefined;
+}>;
+
+
+export type UpdatePlaceDetailsMutation = { updatePlace: { id: string, name: string, priceRange: string | null, notes: string | null } };
+
+export type DeletePlaceMutationVariables = Exact<{
+  id: string | number;
+}>;
+
+
+export type DeletePlaceMutation = { deletePlace: boolean };
+
 export type MeQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -1979,6 +2006,115 @@ export function useSetPlanCalendarSyncMutation(baseOptions?: Apollo.MutationHook
 export type SetPlanCalendarSyncMutationHookResult = ReturnType<typeof useSetPlanCalendarSyncMutation>;
 export type SetPlanCalendarSyncMutationResult = Apollo.MutationResult<SetPlanCalendarSyncMutation>;
 export type SetPlanCalendarSyncMutationOptions = Apollo.BaseMutationOptions<SetPlanCalendarSyncMutation, SetPlanCalendarSyncMutationVariables>;
+export const UpdatePlanDetailsDocument = gql`
+    mutation UpdatePlanDetails($id: ID!, $title: String, $startDate: String, $endDate: String) {
+  updatePlan(id: $id, title: $title, startDate: $startDate, endDate: $endDate) {
+    id
+    title
+    startDate
+    endDate
+  }
+}
+    `;
+export type UpdatePlanDetailsMutationFn = Apollo.MutationFunction<UpdatePlanDetailsMutation, UpdatePlanDetailsMutationVariables>;
+
+/**
+ * __useUpdatePlanDetailsMutation__
+ *
+ * To run a mutation, you first call `useUpdatePlanDetailsMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdatePlanDetailsMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updatePlanDetailsMutation, { data, loading, error }] = useUpdatePlanDetailsMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      title: // value for 'title'
+ *      startDate: // value for 'startDate'
+ *      endDate: // value for 'endDate'
+ *   },
+ * });
+ */
+export function useUpdatePlanDetailsMutation(baseOptions?: Apollo.MutationHookOptions<UpdatePlanDetailsMutation, UpdatePlanDetailsMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UpdatePlanDetailsMutation, UpdatePlanDetailsMutationVariables>(UpdatePlanDetailsDocument, options);
+      }
+export type UpdatePlanDetailsMutationHookResult = ReturnType<typeof useUpdatePlanDetailsMutation>;
+export type UpdatePlanDetailsMutationResult = Apollo.MutationResult<UpdatePlanDetailsMutation>;
+export type UpdatePlanDetailsMutationOptions = Apollo.BaseMutationOptions<UpdatePlanDetailsMutation, UpdatePlanDetailsMutationVariables>;
+export const UpdatePlaceDetailsDocument = gql`
+    mutation UpdatePlaceDetails($id: ID!, $name: String, $priceRange: String, $notes: String) {
+  updatePlace(id: $id, name: $name, priceRange: $priceRange, notes: $notes) {
+    id
+    name
+    priceRange
+    notes
+  }
+}
+    `;
+export type UpdatePlaceDetailsMutationFn = Apollo.MutationFunction<UpdatePlaceDetailsMutation, UpdatePlaceDetailsMutationVariables>;
+
+/**
+ * __useUpdatePlaceDetailsMutation__
+ *
+ * To run a mutation, you first call `useUpdatePlaceDetailsMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdatePlaceDetailsMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updatePlaceDetailsMutation, { data, loading, error }] = useUpdatePlaceDetailsMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      name: // value for 'name'
+ *      priceRange: // value for 'priceRange'
+ *      notes: // value for 'notes'
+ *   },
+ * });
+ */
+export function useUpdatePlaceDetailsMutation(baseOptions?: Apollo.MutationHookOptions<UpdatePlaceDetailsMutation, UpdatePlaceDetailsMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UpdatePlaceDetailsMutation, UpdatePlaceDetailsMutationVariables>(UpdatePlaceDetailsDocument, options);
+      }
+export type UpdatePlaceDetailsMutationHookResult = ReturnType<typeof useUpdatePlaceDetailsMutation>;
+export type UpdatePlaceDetailsMutationResult = Apollo.MutationResult<UpdatePlaceDetailsMutation>;
+export type UpdatePlaceDetailsMutationOptions = Apollo.BaseMutationOptions<UpdatePlaceDetailsMutation, UpdatePlaceDetailsMutationVariables>;
+export const DeletePlaceDocument = gql`
+    mutation DeletePlace($id: ID!) {
+  deletePlace(id: $id)
+}
+    `;
+export type DeletePlaceMutationFn = Apollo.MutationFunction<DeletePlaceMutation, DeletePlaceMutationVariables>;
+
+/**
+ * __useDeletePlaceMutation__
+ *
+ * To run a mutation, you first call `useDeletePlaceMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeletePlaceMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deletePlaceMutation, { data, loading, error }] = useDeletePlaceMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useDeletePlaceMutation(baseOptions?: Apollo.MutationHookOptions<DeletePlaceMutation, DeletePlaceMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeletePlaceMutation, DeletePlaceMutationVariables>(DeletePlaceDocument, options);
+      }
+export type DeletePlaceMutationHookResult = ReturnType<typeof useDeletePlaceMutation>;
+export type DeletePlaceMutationResult = Apollo.MutationResult<DeletePlaceMutation>;
+export type DeletePlaceMutationOptions = Apollo.BaseMutationOptions<DeletePlaceMutation, DeletePlaceMutationVariables>;
 export const MeDocument = gql`
     query Me {
   me {

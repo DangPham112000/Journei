@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { ChevronDown, Loader2, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { buildDays, type PlanPlace } from '@/lib/itinerary';
 import { useDayWeather } from '@/lib/useDayWeather';
 import { useLegRoutes } from '@/lib/useLegRoutes';
-import { usePlaceFinder } from '@/lib/usePlaceFinder';
+import { locatePlace } from '@/lib/placeFinder';
 import {
   useSetPlaceLocationMutation,
   useSetTravelModeMutation,
@@ -13,8 +13,12 @@ import {
 } from '../../__generated__/graphql';
 import { CostSummary } from './CostSummary';
 import { DayCard, PlaceDetails } from './DayCard';
-import { ItineraryMap } from './ItineraryMap';
 import { LocationDialog } from './LocationDialog';
+
+// The map library is large, so it loads after the page.
+const ItineraryMap = lazy(() =>
+  import('./ItineraryMap').then((module) => ({ default: module.ItineraryMap })),
+);
 
 interface ItineraryViewProps {
   plan: NonNullable<GetPlanQuery['plan']>;
@@ -43,32 +47,36 @@ export function ItineraryView({ plan, places, activities }: ItineraryViewProps) 
   const [placeToLocate, setPlaceToLocate] = useState<PlanPlace | null>(null);
   const [setLocation] = useSetPlaceLocationMutation();
   const [setTravelMode] = useSetTravelModeMutation();
-  const findPlaces = usePlaceFinder();
   const [locating, setLocating] = useState(false);
   const [locateMessage, setLocateMessage] = useState<string | null>(null);
 
   const locateMissing = async () => {
-    if (!findPlaces) return;
     setLocating(true);
     setLocateMessage(null);
     let notFound = 0;
-    try {
-      for (const place of missing) {
-        const [found] = await findPlaces(`${place.name}, ${place.destination.name}`, 1);
+    let failed = 0;
+    for (const place of missing) {
+      try {
+        const found = await locatePlace(place.name, place.destination.name);
         if (found) await setLocation({ variables: { id: place.id, location: found.location } });
         else notFound++;
+      } catch (e) {
+        console.error(e);
+        failed++;
+        // The search is down: do not make the user wait for every other place to fail too.
+        if (failed === 3) break;
       }
-      setLocateMessage(
-        notFound > 0
-          ? `Google Maps does not know ${notFound} of them. Find those one by one.`
-          : 'Done. Check the addresses, and click one to correct it.',
-      );
-    } catch (e) {
-      console.error(e);
-      setLocateMessage('Google Maps search failed. Set the places one by one instead.');
-    } finally {
-      setLocating(false);
     }
+    if (failed > 0) {
+      setLocateMessage('The search did not answer for some places. Try again, or set them one by one.');
+    } else if (notFound > 0) {
+      setLocateMessage(
+        `${notFound} not found. Set those one by one, and check the addresses of the others.`,
+      );
+    } else {
+      setLocateMessage('Done. Check the addresses, and click one to correct it.');
+    }
+    setLocating(false);
   };
 
   const toggleDay = (key: string) => {
@@ -79,7 +87,7 @@ export function ItineraryView({ plan, places, activities }: ItineraryViewProps) 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(340px,2fr)_3fr]">
       <div className="sticky top-14 z-10 h-[42vh] overflow-hidden rounded-xl border bg-muted lg:top-[4.5rem] lg:order-2 lg:h-[calc(100vh-16rem)] lg:min-h-[420px]">
-        {import.meta.env.VITE_GOOGLE_MAPS_API_KEY || import.meta.env.VITE_MOCK_MODE === 'true' ? (
+        <Suspense fallback={null}>
           <ItineraryMap
             days={days}
             unscheduled={unscheduled}
@@ -91,11 +99,7 @@ export function ItineraryView({ plan, places, activities }: ItineraryViewProps) 
               setActiveStopId(stopId);
             }}
           />
-        ) : (
-          <p className="flex h-full items-center justify-center p-4 text-center text-sm text-muted-foreground">
-            The map needs VITE_GOOGLE_MAPS_API_KEY.
-          </p>
-        )}
+        </Suspense>
       </div>
 
       <div className="flex min-w-0 flex-col gap-3 lg:order-1">
@@ -111,12 +115,10 @@ export function ItineraryView({ plan, places, activities }: ItineraryViewProps) 
               <MapPin className="size-4 shrink-0" />
               {missing.length} {missing.length === 1 ? 'place is' : 'places are'} not on the map yet
             </span>
-            {findPlaces && (
-              <Button size="sm" variant="outline" disabled={locating} onClick={locateMissing}>
-                {locating && <Loader2 className="animate-spin" />}
-                {locating ? 'Finding…' : 'Find on Google Maps'}
-              </Button>
-            )}
+            <Button size="sm" variant="outline" disabled={locating} onClick={locateMissing}>
+              {locating && <Loader2 className="animate-spin" />}
+              {locating ? 'Finding…' : 'Find them'}
+            </Button>
           </div>
         )}
         {locateMessage && <p className="text-sm text-muted-foreground">{locateMessage}</p>}

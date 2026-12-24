@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { parseCoordinates, type PlanPlace } from '@/lib/itinerary';
-import { usePlaceFinder, type FoundPlace } from '@/lib/usePlaceFinder';
+import { findPlaces, type FoundPlace } from '@/lib/placeFinder';
 import type { PlaceLocationInput } from '../../__generated__/graphql';
 
 interface LocationDialogProps {
@@ -13,9 +13,8 @@ interface LocationDialogProps {
   onSave: (location: PlaceLocationInput) => Promise<void>;
 }
 
-/** Finds a place on Google Maps, or takes a pasted Google Maps link or coordinates. */
+/** Finds a place on OpenStreetMap, or takes a pasted Google Maps link or coordinates. */
 export function LocationDialog({ place, onClose, onSave }: LocationDialogProps) {
-  const findPlaces = usePlaceFinder();
   const [query, setQuery] = useState(`${place.name}, ${place.destination.name}`);
   const [results, setResults] = useState<FoundPlace[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,17 +42,13 @@ export function LocationDialog({ place, onClose, onSave }: LocationDialogProps) 
       setError('This link has no coordinates. Open it, then copy the full link from the address bar.');
       return;
     }
-    if (!findPlaces) {
-      setError('Google Maps is not available. Paste coordinates such as 11.9416, 108.4483 instead.');
-      return;
-    }
     setBusy(true);
     setError(null);
     try {
       setResults(await findPlaces(query));
     } catch (e) {
       console.error(e);
-      setError('Google Maps search failed. Paste a Google Maps link or coordinates instead.');
+      setError('The search failed. Paste a Google Maps link or coordinates instead.');
     } finally {
       setBusy(false);
     }
@@ -74,7 +69,7 @@ export function LocationDialog({ place, onClose, onSave }: LocationDialogProps) 
         >
           <Input
             autoFocus
-            aria-label="Search Google Maps, or paste a link or coordinates"
+            aria-label="Search by name or address, or paste a link or coordinates"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -91,8 +86,8 @@ export function LocationDialog({ place, onClose, onSave }: LocationDialogProps) 
         )}
         {results && results.length > 0 && (
           <ul className="flex flex-col gap-1">
-            {results.map((result) => (
-              <li key={result.location.googlePlaceId}>
+            {results.map((result, i) => (
+              <li key={i}>
                 <button
                   type="button"
                   disabled={busy}

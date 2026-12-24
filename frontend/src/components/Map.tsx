@@ -1,34 +1,16 @@
 import React from 'react';
-import { APIProvider, Map as GoogleMap } from '@vis.gl/react-google-maps';
+import { Map as MapLibre } from '@vis.gl/react-maplibre';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { MAP_STYLE_URL } from '@/lib/openMap';
 
-const MapComponent: React.FC = () => {
-  const mapApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
-
-  if (!mapApiKey) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full bg-muted border p-4 text-center">
-        <h3 className="text-lg font-semibold text-muted-foreground">Map Component</h3>
-        <p className="text-sm text-muted-foreground mt-2">Please provide VITE_GOOGLE_MAPS_API_KEY in frontend/.env to load the map.</p>
-        {/* TODO: Remove this placeholder once API key is provided */}
-      </div>
-    );
-  }
-
-  return (
-    <div className="w-full h-full min-h-[300px] md:min-h-[400px] overflow-hidden relative bg-muted/20">
-      <APIProvider apiKey={mapApiKey}>
-        <GoogleMap
-          defaultCenter={{ lat: 48.8588377, lng: 2.2770206 }}
-          defaultZoom={12}
-          mapId="DEMO_MAP_ID" // Required for AdvancedMarker
-          // TODO: Implement map click handler to add pins
-          // onClick={(e) => { console.log(e.detail.latLng) }}
-        >
-           {/* TODO: Render saved location pins here using AdvancedMarker */}
-        </GoogleMap>
-      </APIProvider>
-    </div>
-  );
-};
+const MapComponent: React.FC = () => (
+  <div className="w-full h-full min-h-[300px] md:min-h-[400px] overflow-hidden relative bg-muted/20">
+    {/* TODO: Implement map click handler to add pins, and render saved location pins */}
+    <MapLibre
+      initialViewState={{ latitude: 48.8588377, longitude: 2.2770206, zoom: 11 }}
+      mapStyle={MAP_STYLE_URL}
+    />
+  </div>
+);
 
 export default MapComponent;

@@ -87,14 +87,6 @@ jobs:
           # the frontend build gets it under its VITE_ name.
           CLERK_KEY=$(doppler secrets get CLERK_PUBLISHABLE_KEY --plain)
           echo "VITE_CLERK_PUBLISHABLE_KEY=$CLERK_KEY" >> "$GITHUB_ENV"
-          # The map is optional: build without it rather than failing.
-          MAPS_KEY=$(doppler secrets get VITE_GOOGLE_MAPS_API_KEY --plain 2>/dev/null || true)
-          if [ -z "$MAPS_KEY" ]; then
-            echo "::warning::VITE_GOOGLE_MAPS_API_KEY is not set in Doppler; maps will not load."
-          else
-            echo "::add-mask::$MAPS_KEY"
-          fi
-          echo "VITE_GOOGLE_MAPS_API_KEY=$MAPS_KEY" >> "$GITHUB_ENV"
 
       - name: Log in to the Container registry
         uses: docker/login-action@v3
@@ -117,7 +109,6 @@ jobs:
           tags: ${{ env.FRONTEND_IMAGE_LOWER }}:latest
           build-args: |
             VITE_CLERK_PUBLISHABLE_KEY=${{ env.VITE_CLERK_PUBLISHABLE_KEY }}
-            VITE_GOOGLE_MAPS_API_KEY=${{ env.VITE_GOOGLE_MAPS_API_KEY }}
 
       - name: Build and push Backend Docker image
         uses: docker/build-push-action@v5

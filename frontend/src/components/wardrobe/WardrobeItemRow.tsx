@@ -10,6 +10,7 @@ import {
   type WardrobeItemType,
 } from '../../__generated__/graphql';
 import { InlineText } from './InlineText';
+import { ItemPhoto } from './ItemPhoto';
 
 const selectClass =
   'cursor-pointer rounded bg-transparent py-0.5 hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring';
@@ -34,7 +35,8 @@ export function WardrobeItemRow({ item, onDelete }: { item: WardrobeItem; onDele
   };
 
   return (
-    <li className="flex items-start gap-2 px-3 py-2">
+    <li className="flex items-start gap-3 px-3 py-2">
+      <ItemPhoto item={item} />
       <div className="min-w-0 flex-1">
         <InlineText
           value={item.name}

@@ -120,6 +120,9 @@ export function OutfitDialog({ planId, date, dayLabel, outfit, others, onClose }
                       })
                     }
                   />
+                  {item.thumbnail && (
+                    <img src={item.thumbnail} alt="" className="size-8 shrink-0 rounded object-cover" />
+                  )}
                   <span className="min-w-0 break-words">
                     {item.name}
                     {item.color && <span className="text-muted-foreground"> · {item.color}</span>}

@@ -148,6 +148,10 @@ type WardrobeItem {
   waterproof: Boolean!
   quantity: Int!
   notes: String
+  "Small JPEG as a data URL; null when the item has no photo."
+  thumbnail: String
+  "The whole photo as a JPEG data URL; null when there is none. Ask for one item at a time."
+  photo: String
 }
 
 "What the user wears and carries on one day of a plan."
@@ -180,6 +184,7 @@ type Query {
 
   "Everything in the signed-in user's wardrobe."
   wardrobe: [WardrobeItem!]!
+  wardrobeItem(id: ID!): WardrobeItem!
   outfitsForPlan(planId: ID!): [Outfit!]!
 
   """
@@ -290,6 +295,17 @@ type Mutation {
     "Pass null to remove them."
     notes: String
   ): WardrobeItem!
+
+  "Adds or replaces the item's photo. Both are JPEG data URLs of the same picture."
+  setWardrobeItemPhoto(
+    id: ID!
+    "At most 600 KB."
+    photo: String!
+    "At most 20 KB."
+    thumbnail: String!
+  ): WardrobeItem!
+
+  removeWardrobeItemPhoto(id: ID!): WardrobeItem!
 
   "Also takes the item out of every outfit."
   deleteWardrobeItem(id: ID!): Boolean!

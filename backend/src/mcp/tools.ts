@@ -78,6 +78,7 @@ const itemView = (item: any) => ({
   waterproof: item.waterproof,
   quantity: item.quantity,
   notes: item.notes,
+  hasPhoto: !!item.thumbnail,
 });
 
 const outfitView = (outfit: any) => ({
@@ -327,6 +328,32 @@ export function registerTools(server: McpServer, user: AuthUser) {
       }
       return { created, duplicates };
     }),
+  );
+
+  server.registerTool(
+    'get_wardrobe_item_photos',
+    {
+      description:
+        "See the photos of wardrobe items, to judge colour, style and how pieces go together. Only for items with hasPhoto true. Photos are added by the user in the app.",
+      inputSchema: { itemIds: z.array(z.string()).min(1).max(6).describe('Item ids from list_wardrobe_items') },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ itemIds }: { itemIds: string[] }) => {
+      try {
+        const content = [];
+        for (const id of itemIds) {
+          const item = await Q.wardrobeItem(null, { id }, ctx);
+          const photo: string | null = await resolvers.WardrobeItem.photo(item);
+          content.push({ type: 'text' as const, text: `${item.name} (${id})${photo ? '' : ': no photo'}` });
+          if (photo) {
+            content.push({ type: 'image' as const, data: photo.slice(photo.indexOf(',') + 1), mimeType: 'image/jpeg' });
+          }
+        }
+        return { content };
+      } catch (error) {
+        return toError(error);
+      }
+    },
   );
 
   server.registerTool(

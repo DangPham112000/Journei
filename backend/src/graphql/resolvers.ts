@@ -6,6 +6,8 @@ import { Place } from '../models/Place';
 import { ScheduledActivity } from '../models/ScheduledActivity';
 import { Outfit } from '../models/Outfit';
 import { WardrobeItem } from '../models/WardrobeItem';
+import { WardrobePhoto } from '../models/WardrobePhoto';
+import { MAX_PHOTO_BYTES, MAX_THUMBNAIL_BYTES, parseJpeg, toDataUrl } from '../photo';
 import { removeActivityEvents, sessionToken, syncActivity, syncPlan } from '../calendarSync';
 import { eventUrl, findConflicts, logEventManagerFailure, type CalendarEvent } from '../eventManager';
 import dotenv from 'dotenv';
@@ -137,6 +139,10 @@ export const resolvers = {
       return await WardrobeItem.find({ userId: context.user.id }).sort({ type: 1, name: 1 });
     }),
 
+    wardrobeItem: requireAuth(async (_: any, { id }: { id: string }, context: any) => {
+      return await requireOwnItem(id, context);
+    }),
+
     outfitsForPlan: requireAuth(async (_: any, { planId }: { planId: string }, context: any) => {
       await requireOwnPlan(planId, context);
       return await Outfit.find({ planId }).populate('itemIds').sort({ date: 1, createdAt: 1 });
@@ -169,6 +175,11 @@ export const resolvers = {
 
   WardrobeItem: {
     id: (parent: any) => parent._id || parent.id,
+    photo: async (parent: any) => {
+      if (!parent.thumbnail) return null;
+      const photo = await WardrobePhoto.findOne({ itemId: parent._id });
+      return photo ? toDataUrl(photo.data) : null;
+    },
   },
 
   Outfit: {
@@ -422,9 +433,26 @@ export const resolvers = {
       return await item.save();
     }),
 
+    setWardrobeItemPhoto: requireAuth(async (_: any, args: any, context: any) => {
+      const item = await requireOwnItem(args.id, context);
+      const data = parseJpeg(args.photo, 'photo', MAX_PHOTO_BYTES);
+      const thumbnail = toDataUrl(parseJpeg(args.thumbnail, 'thumbnail', MAX_THUMBNAIL_BYTES));
+      await WardrobePhoto.updateOne({ itemId: item._id }, { $set: { data } }, { upsert: true });
+      item.thumbnail = thumbnail;
+      return await item.save();
+    }),
+
+    removeWardrobeItemPhoto: requireAuth(async (_: any, { id }: { id: string }, context: any) => {
+      const item = await requireOwnItem(id, context);
+      await WardrobePhoto.deleteOne({ itemId: item._id });
+      item.thumbnail = null;
+      return await item.save();
+    }),
+
     deleteWardrobeItem: requireAuth(async (_: any, { id }: { id: string }, context: any) => {
       const item = await requireOwnItem(id, context);
       await Outfit.updateMany({ itemIds: item._id }, { $pull: { itemIds: item._id } });
+      await WardrobePhoto.deleteOne({ itemId: item._id });
       await item.deleteOne();
       return true;
     }),

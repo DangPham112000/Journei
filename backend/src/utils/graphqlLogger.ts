@@ -1,6 +1,16 @@
 import { ApolloServerPlugin, GraphQLRequestListener } from '@apollo/server';
 import { logger } from './logger';
 
+/** Photos are sent as long strings, which do not belong in the log. */
+const shortened = (variables: Record<string, unknown> | undefined) =>
+  variables &&
+  Object.fromEntries(
+    Object.entries(variables).map(([key, value]) => [
+      key,
+      typeof value === 'string' && value.length > 2000 ? `${value.slice(0, 40)}… (${value.length} characters)` : value,
+    ]),
+  );
+
 export const graphqlLoggerPlugin: ApolloServerPlugin = {
   async requestDidStart(requestContext): Promise<GraphQLRequestListener<any>> {
     const { request } = requestContext;
@@ -15,7 +25,7 @@ export const graphqlLoggerPlugin: ApolloServerPlugin = {
       {
         graphql: {
           operationName,
-          variables: request.variables,
+          variables: shortened(request.variables),
           // Only log the query in development to avoid huge logs in production
           ...(process.env.NODE_ENV !== 'production' && { query: request.query }),
         },

@@ -28,6 +28,8 @@ export interface IWardrobeItem extends Document {
   waterproof: boolean;
   quantity: number;
   notes?: string | null;
+  /** Small JPEG data URL, for lists; the photo itself is a WardrobePhoto. Null without a photo. */
+  thumbnail?: string | null;
 }
 
 const WardrobeItemSchema: Schema = new Schema({
@@ -39,6 +41,7 @@ const WardrobeItemSchema: Schema = new Schema({
   waterproof: { type: Boolean, default: false },
   quantity: { type: Number, min: 1, default: 1 },
   notes: { type: String, default: null },
+  thumbnail: { type: String, default: null },
 }, { timestamps: true });
 
 export const WardrobeItem = mongoose.model<IWardrobeItem>('WardrobeItem', WardrobeItemSchema);

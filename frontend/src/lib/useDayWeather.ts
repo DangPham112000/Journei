@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { addDays, format } from 'date-fns';
 import { weatherSpots, type ItineraryDay, type LatLng } from './itinerary';
 
@@ -30,6 +30,23 @@ type Forecast = Record<string, DayWeather>;
 // Asked once per spot and page load, also when it fails, so editing a plan does not repeat it.
 const requests = new Map<string, Promise<Forecast>>();
 
+// Counts the refreshes, so that the hook asks again after each one.
+let refreshes = 0;
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+/** Asks for the forecasts on screen again; the old ones stay until the new ones arrive. */
+export function refreshWeather() {
+  requests.clear();
+  refreshes++;
+  listeners.forEach((listener) => listener());
+}
+
 async function fetchForecast({ lat, lng }: LatLng): Promise<Forecast> {
   const params = new URLSearchParams({
     latitude: String(lat),
@@ -55,6 +72,7 @@ async function fetchForecast({ lat, lng }: LatLng): Promise<Forecast> {
 /** Weather by day key, for the days the forecast reaches (16 days ahead). */
 export function useDayWeather(days: ItineraryDay[]): Record<string, DayWeather> {
   const [weather, setWeather] = useState<Record<string, DayWeather>>({});
+  const refresh = useSyncExternalStore(subscribe, () => refreshes);
   const wanted = useMemo(() => {
     const today = format(new Date(), 'yyyy-MM-dd');
     const last = format(addDays(new Date(), FORECAST_DAYS - 1), 'yyyy-MM-dd');
@@ -83,7 +101,7 @@ export function useDayWeather(days: ItineraryDay[]): Record<string, DayWeather> 
     return () => {
       active = false;
     };
-  }, [wanted]);
+  }, [wanted, refresh]);
 
   return weather;
 }

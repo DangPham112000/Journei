@@ -9,9 +9,13 @@ import MainLayout from './layouts/MainLayout';
 import { apolloClient } from './lib/apolloClient';
 import { ClerkWithRouter } from './components/auth/ClerkWithRouter';
 import { RequireAuth } from './components/auth/RequireAuth';
+import { PullToRefresh } from './components/PullToRefresh';
+import { lockPageBounce } from './lib/lockPageBounce';
 import ManagePlansPage from './pages/plans/ManagePlansPage';
 import PlanDetailsPage from './pages/plans/PlanDetailsPage';
 import WardrobePage from './pages/wardrobe/WardrobePage';
+
+lockPageBounce();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -26,7 +30,9 @@ createRoot(document.getElementById('root')!).render(
             <Route
               element={
                 <RequireAuth>
-                  <MainLayout />
+                  <PullToRefresh>
+                    <MainLayout />
+                  </PullToRefresh>
                 </RequireAuth>
               }
             >

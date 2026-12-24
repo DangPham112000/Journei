@@ -117,6 +117,52 @@ type CalendarEvent {
   url: String!
 }
 
+enum WardrobeItemType {
+  BASE_LAYER
+  TOP
+  BOTTOM
+  ONE_PIECE
+  OUTERWEAR
+  FOOTWEAR
+  ACCESSORY
+  BAG
+  ELECTRONICS
+  OTHER
+}
+
+enum Warmth {
+  LIGHT
+  MEDIUM
+  WARM
+  VERY_WARM
+}
+
+"Something the user owns and may take on a trip: clothes, shoes, electronics. Private to its owner."
+type WardrobeItem {
+  id: ID!
+  name: String!
+  type: WardrobeItemType!
+  color: String
+  "How warm it keeps the wearer; null when it does not apply or is unknown."
+  warmth: Warmth
+  waterproof: Boolean!
+  quantity: Int!
+  notes: String
+}
+
+"What the user wears and carries on one day of a plan."
+type Outfit {
+  id: ID!
+  planId: ID!
+  "yyyy-MM-dd"
+  date: String!
+  "Tells outfits of the same day apart, e.g. Skiing. Empty for the whole day."
+  occasion: String!
+  items: [WardrobeItem!]!
+  "Why these items suit the day."
+  note: String
+}
+
 type Query {
   hello: String!
   me: User
@@ -131,6 +177,10 @@ type Query {
   recommendedPlaces(destinationId: ID!): [Place!]!
 
   scheduledActivitiesForPlan(planId: ID!): [ScheduledActivity!]!
+
+  "Everything in the signed-in user's wardrobe."
+  wardrobe: [WardrobeItem!]!
+  outfitsForPlan(planId: ID!): [Outfit!]!
 
   """
   The user's joined Event Manager events overlapping a time range, skipping the event of
@@ -216,4 +266,43 @@ type Mutation {
   ): ScheduledActivity!
 
   deleteScheduledActivity(id: ID!): Boolean!
+
+  createWardrobeItem(
+    name: String!
+    type: WardrobeItemType!
+    color: String
+    warmth: Warmth
+    waterproof: Boolean
+    quantity: Int
+    notes: String
+  ): WardrobeItem!
+
+  updateWardrobeItem(
+    id: ID!
+    name: String
+    type: WardrobeItemType
+    "Pass null to remove it."
+    color: String
+    "Pass null to remove it."
+    warmth: Warmth
+    waterproof: Boolean
+    quantity: Int
+    "Pass null to remove them."
+    notes: String
+  ): WardrobeItem!
+
+  "Also takes the item out of every outfit."
+  deleteWardrobeItem(id: ID!): Boolean!
+
+  "Creates the outfit of a day and occasion, or replaces it when there is one."
+  upsertOutfit(
+    planId: ID!
+    "yyyy-MM-dd, a day of the plan."
+    date: String!
+    occasion: String
+    itemIds: [ID!]!
+    note: String
+  ): Outfit!
+
+  deleteOutfit(id: ID!): Boolean!
 }

@@ -9,6 +9,7 @@ import {
   Navigation,
   Plane,
   Route,
+  Shirt,
   TrainFront,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -28,12 +29,14 @@ import type { LegRoutes } from '@/lib/useLegRoutes';
 import { formatVnd } from '@/lib/money';
 import { openInSafari } from '@/lib/openInSafari';
 import type { DayWeather } from '@/lib/useDayWeather';
+import { sortItems, type Outfit } from '@/lib/wardrobe';
 import {
   useSetEstimatedCostMutation,
   useSetTravelCostMutation,
   type TravelMode,
 } from '../../__generated__/graphql';
 import { LinkedText } from '../LinkedText';
+import { DayOutfits } from '../wardrobe/DayOutfits';
 import { InlineCost } from './InlineCost';
 import { WeatherLine } from './WeatherLine';
 
@@ -247,7 +250,9 @@ function StopRow({
 }
 
 interface DayCardProps {
+  planId: string;
   day: ItineraryDay;
+  outfits: Outfit[];
   routes: LegRoutes;
   weather: DayWeather | undefined;
   open: boolean;
@@ -259,7 +264,9 @@ interface DayCardProps {
 }
 
 export function DayCard({
+  planId,
   day,
+  outfits,
   routes,
   weather,
   open,
@@ -317,6 +324,16 @@ export function DayCard({
             ) : (
               <span className="block text-xs text-muted-foreground">Nothing planned</span>
             )}
+            {!open && outfits.length > 0 && (
+              <span className="mt-1 flex items-start gap-1 text-xs text-muted-foreground">
+                <Shirt className="mt-px size-3.5 shrink-0" aria-hidden />
+                <span className="line-clamp-1">
+                  {outfits
+                    .map((o) => o.occasion || sortItems(o.items).map((i) => i.name).join(', '))
+                    .join(' · ')}
+                </span>
+              </span>
+            )}
           </span>
           <ChevronDown
             className={cn('mt-1 size-4 shrink-0 transition-transform', open && 'rotate-180')}
@@ -326,6 +343,7 @@ export function DayCard({
 
       {open && (
         <div id={contentId} className="px-3 pb-3">
+          <DayOutfits planId={planId} day={day} outfits={outfits} />
           {directions && (
             <Button
               variant="outline"

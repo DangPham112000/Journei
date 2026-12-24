@@ -8,6 +8,7 @@ import { locatePlace } from '@/lib/placeFinder';
 import {
   useSetPlaceLocationMutation,
   useSetTravelModeMutation,
+  useGetOutfitsForPlanQuery,
   type GetPlanQuery,
   type GetScheduledActivitiesForPlanQuery,
 } from '../../__generated__/graphql';
@@ -37,6 +38,11 @@ export function ItineraryView({ plan, places, activities }: ItineraryViewProps) 
   const legs = useMemo(() => days.flatMap((d) => d.legs), [days]);
   const routes = useLegRoutes(legs);
   const weather = useDayWeather(days);
+  // An agent may have saved outfits since the last visit.
+  const { data: outfitData } = useGetOutfitsForPlanQuery({
+    variables: { planId: plan.id },
+    fetchPolicy: 'cache-and-network',
+  });
   const unscheduled = useMemo(() => {
     const scheduled = new Set(days.flatMap((d) => d.stops.map((s) => s.place.id)));
     return places.filter((p) => !scheduled.has(p.id));
@@ -127,7 +133,9 @@ export function ItineraryView({ plan, places, activities }: ItineraryViewProps) 
         {days.map((day) => (
           <DayCard
             key={day.key}
+            planId={plan.id}
             day={day}
+            outfits={outfitData?.outfitsForPlan.filter((o) => o.date === day.key) ?? []}
             routes={routes}
             weather={weather[day.key]}
             open={day.key === openDayKey}

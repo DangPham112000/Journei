@@ -93,7 +93,9 @@ export function ItineraryView({ plan, places, activities }: ItineraryViewProps) 
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(340px,2fr)_3fr]">
-      <div className="glass sticky top-14 z-10 h-[42vh] overflow-hidden rounded-3xl lg:top-[4.5rem] lg:order-2 lg:h-[calc(100vh-16rem)] lg:min-h-[420px]">
+      {/* An iPhone has no real full screen: the map only grows over the page, so it needs to be above
+          the header, which would hide the button that closes it. */}
+      <div className="glass sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 h-[42vh] overflow-hidden rounded-3xl has-[.maplibregl-pseudo-fullscreen]:z-40 lg:top-[4.5rem] lg:order-2 lg:h-[calc(100vh-16rem)] lg:min-h-[420px]">
         <Suspense fallback={null}>
           <ItineraryMap
             days={days}

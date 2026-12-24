@@ -3,9 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Opens like an app from the iPhone Home Screen. The manifest's scope keeps every page of the
+         site in the app, so don't add apple-mobile-web-app-capable: with only that tag, iOS shows
+         Safari's bars on other pages. iOS reads all this when the icon is added. -->
+    <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/app-icon.png" />
-    <meta name="apple-mobile-web-app-title" content="Journey Planner" />
+    <meta name="apple-mobile-web-app-title" content="Journei" />
     <meta name="theme-color" content="#fefeff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#242731" media="(prefers-color-scheme: dark)" />
     <title>Journey Planner</title>

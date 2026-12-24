@@ -33,7 +33,7 @@ export default function MainLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="glass-strong sticky top-0 z-30 rounded-none border-x-0 border-t-0">
+      <header className="glass-strong sticky top-0 z-30 rounded-none pt-[env(safe-area-inset-top)] border-x-0 border-t-0">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-4">
           <Brand />
           <div className="flex items-center gap-3">
@@ -42,7 +42,7 @@ export default function MainLayout() {
           </div>
         </div>
       </header>
-      <main className="relative flex w-full grow flex-col">
+      <main className="relative flex w-full grow flex-col pb-[env(safe-area-inset-bottom)]">
         <Outlet />
       </main>
     </div>

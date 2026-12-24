@@ -221,9 +221,16 @@
   html {
     -webkit-tap-highlight-color: transparent;
   }
+  /* PullToRefresh replaces the browser's own; lockPageBounce covers what iOS still lets through. */
+  html,
+  body {
+    overscroll-behavior: none;
+  }
   body {
     @apply font-sans text-foreground antialiased;
     min-height: 100dvh;
+    /* viewport-fit=cover (index.html) also draws beside the notch when the phone is sideways. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     background-color: var(--backdrop-base);
     /* Soft colored light behind the glass; fixed so it stays put while content scrolls. */
     background-image:
@@ -236,6 +243,14 @@
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/* The full screen map on an iPhone: keep its buttons clear of the status bar and home indicator. */
+.maplibregl-pseudo-fullscreen .maplibregl-control-container {
+  position: absolute;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  pointer-events: none;
 }
 
 /*

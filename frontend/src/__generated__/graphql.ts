@@ -234,21 +234,28 @@ export type MeQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type MeQuery = { me: { id: string, name: string, email: string, avatar: string | null } | null };
 
-export type WardrobeItemFieldsFragment = { id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null };
+export type WardrobeItemFieldsFragment = { id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null };
 
-export type OutfitFieldsFragment = { id: string, date: string, occasion: string, note: string | null, items: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null }> };
+export type OutfitFieldsFragment = { id: string, date: string, occasion: string, note: string | null, items: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null }> };
 
 export type GetWardrobeQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type GetWardrobeQuery = { wardrobe: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null }> };
+export type GetWardrobeQuery = { wardrobe: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null }> };
+
+export type GetWardrobeItemPhotoQueryVariables = Exact<{
+  id: string | number;
+}>;
+
+
+export type GetWardrobeItemPhotoQuery = { wardrobeItem: { id: string, photo: string | null } };
 
 export type GetOutfitsForPlanQueryVariables = Exact<{
   planId: string | number;
 }>;
 
 
-export type GetOutfitsForPlanQuery = { outfitsForPlan: Array<{ id: string, date: string, occasion: string, note: string | null, items: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null }> }> };
+export type GetOutfitsForPlanQuery = { outfitsForPlan: Array<{ id: string, date: string, occasion: string, note: string | null, items: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null }> }> };
 
 export type CreateWardrobeItemMutationVariables = Exact<{
   name: string;
@@ -261,7 +268,7 @@ export type CreateWardrobeItemMutationVariables = Exact<{
 }>;
 
 
-export type CreateWardrobeItemMutation = { createWardrobeItem: { id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null } };
+export type CreateWardrobeItemMutation = { createWardrobeItem: { id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null } };
 
 export type UpdateWardrobeItemMutationVariables = Exact<{
   id: string | number;
@@ -275,7 +282,23 @@ export type UpdateWardrobeItemMutationVariables = Exact<{
 }>;
 
 
-export type UpdateWardrobeItemMutation = { updateWardrobeItem: { id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null } };
+export type UpdateWardrobeItemMutation = { updateWardrobeItem: { id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null } };
+
+export type SetWardrobeItemPhotoMutationVariables = Exact<{
+  id: string | number;
+  photo: string;
+  thumbnail: string;
+}>;
+
+
+export type SetWardrobeItemPhotoMutation = { setWardrobeItemPhoto: { id: string, thumbnail: string | null } };
+
+export type RemoveWardrobeItemPhotoMutationVariables = Exact<{
+  id: string | number;
+}>;
+
+
+export type RemoveWardrobeItemPhotoMutation = { removeWardrobeItemPhoto: { id: string, thumbnail: string | null } };
 
 export type DeleteWardrobeItemMutationVariables = Exact<{
   id: string | number;
@@ -293,7 +316,7 @@ export type UpsertOutfitMutationVariables = Exact<{
 }>;
 
 
-export type UpsertOutfitMutation = { upsertOutfit: { id: string, date: string, occasion: string, note: string | null, items: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null }> } };
+export type UpsertOutfitMutation = { upsertOutfit: { id: string, date: string, occasion: string, note: string | null, items: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null }> } };
 
 export type DeleteOutfitMutationVariables = Exact<{
   id: string | number;
@@ -329,6 +352,7 @@ export const WardrobeItemFieldsFragmentDoc = gql`
   waterproof
   quantity
   notes
+  thumbnail
 }
     `;
 export const OutfitFieldsFragmentDoc = gql`
@@ -1456,6 +1480,50 @@ export type GetWardrobeQueryHookResult = ReturnType<typeof useGetWardrobeQuery>;
 export type GetWardrobeLazyQueryHookResult = ReturnType<typeof useGetWardrobeLazyQuery>;
 export type GetWardrobeSuspenseQueryHookResult = ReturnType<typeof useGetWardrobeSuspenseQuery>;
 export type GetWardrobeQueryResult = Apollo.QueryResult<GetWardrobeQuery, GetWardrobeQueryVariables>;
+export const GetWardrobeItemPhotoDocument = gql`
+    query GetWardrobeItemPhoto($id: ID!) {
+  wardrobeItem(id: $id) {
+    id
+    photo
+  }
+}
+    `;
+
+/**
+ * __useGetWardrobeItemPhotoQuery__
+ *
+ * To run a query within a React component, call `useGetWardrobeItemPhotoQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetWardrobeItemPhotoQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetWardrobeItemPhotoQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useGetWardrobeItemPhotoQuery(baseOptions: Apollo.QueryHookOptions<GetWardrobeItemPhotoQuery, GetWardrobeItemPhotoQueryVariables> & ({ variables: GetWardrobeItemPhotoQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<GetWardrobeItemPhotoQuery, GetWardrobeItemPhotoQueryVariables>(GetWardrobeItemPhotoDocument, options);
+      }
+export function useGetWardrobeItemPhotoLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GetWardrobeItemPhotoQuery, GetWardrobeItemPhotoQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<GetWardrobeItemPhotoQuery, GetWardrobeItemPhotoQueryVariables>(GetWardrobeItemPhotoDocument, options);
+        }
+// @ts-ignore
+export function useGetWardrobeItemPhotoSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<GetWardrobeItemPhotoQuery, GetWardrobeItemPhotoQueryVariables>): Apollo.UseSuspenseQueryResult<GetWardrobeItemPhotoQuery, GetWardrobeItemPhotoQueryVariables>;
+export function useGetWardrobeItemPhotoSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetWardrobeItemPhotoQuery, GetWardrobeItemPhotoQueryVariables>): Apollo.UseSuspenseQueryResult<GetWardrobeItemPhotoQuery | undefined, GetWardrobeItemPhotoQueryVariables>;
+export function useGetWardrobeItemPhotoSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetWardrobeItemPhotoQuery, GetWardrobeItemPhotoQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<GetWardrobeItemPhotoQuery, GetWardrobeItemPhotoQueryVariables>(GetWardrobeItemPhotoDocument, options);
+        }
+export type GetWardrobeItemPhotoQueryHookResult = ReturnType<typeof useGetWardrobeItemPhotoQuery>;
+export type GetWardrobeItemPhotoLazyQueryHookResult = ReturnType<typeof useGetWardrobeItemPhotoLazyQuery>;
+export type GetWardrobeItemPhotoSuspenseQueryHookResult = ReturnType<typeof useGetWardrobeItemPhotoSuspenseQuery>;
+export type GetWardrobeItemPhotoQueryResult = Apollo.QueryResult<GetWardrobeItemPhotoQuery, GetWardrobeItemPhotoQueryVariables>;
 export const GetOutfitsForPlanDocument = gql`
     query GetOutfitsForPlan($planId: ID!) {
   outfitsForPlan(planId: $planId) {
@@ -1595,6 +1663,76 @@ export function useUpdateWardrobeItemMutation(baseOptions?: Apollo.MutationHookO
 export type UpdateWardrobeItemMutationHookResult = ReturnType<typeof useUpdateWardrobeItemMutation>;
 export type UpdateWardrobeItemMutationResult = Apollo.MutationResult<UpdateWardrobeItemMutation>;
 export type UpdateWardrobeItemMutationOptions = Apollo.BaseMutationOptions<UpdateWardrobeItemMutation, UpdateWardrobeItemMutationVariables>;
+export const SetWardrobeItemPhotoDocument = gql`
+    mutation SetWardrobeItemPhoto($id: ID!, $photo: String!, $thumbnail: String!) {
+  setWardrobeItemPhoto(id: $id, photo: $photo, thumbnail: $thumbnail) {
+    id
+    thumbnail
+  }
+}
+    `;
+export type SetWardrobeItemPhotoMutationFn = Apollo.MutationFunction<SetWardrobeItemPhotoMutation, SetWardrobeItemPhotoMutationVariables>;
+
+/**
+ * __useSetWardrobeItemPhotoMutation__
+ *
+ * To run a mutation, you first call `useSetWardrobeItemPhotoMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useSetWardrobeItemPhotoMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [setWardrobeItemPhotoMutation, { data, loading, error }] = useSetWardrobeItemPhotoMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      photo: // value for 'photo'
+ *      thumbnail: // value for 'thumbnail'
+ *   },
+ * });
+ */
+export function useSetWardrobeItemPhotoMutation(baseOptions?: Apollo.MutationHookOptions<SetWardrobeItemPhotoMutation, SetWardrobeItemPhotoMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<SetWardrobeItemPhotoMutation, SetWardrobeItemPhotoMutationVariables>(SetWardrobeItemPhotoDocument, options);
+      }
+export type SetWardrobeItemPhotoMutationHookResult = ReturnType<typeof useSetWardrobeItemPhotoMutation>;
+export type SetWardrobeItemPhotoMutationResult = Apollo.MutationResult<SetWardrobeItemPhotoMutation>;
+export type SetWardrobeItemPhotoMutationOptions = Apollo.BaseMutationOptions<SetWardrobeItemPhotoMutation, SetWardrobeItemPhotoMutationVariables>;
+export const RemoveWardrobeItemPhotoDocument = gql`
+    mutation RemoveWardrobeItemPhoto($id: ID!) {
+  removeWardrobeItemPhoto(id: $id) {
+    id
+    thumbnail
+  }
+}
+    `;
+export type RemoveWardrobeItemPhotoMutationFn = Apollo.MutationFunction<RemoveWardrobeItemPhotoMutation, RemoveWardrobeItemPhotoMutationVariables>;
+
+/**
+ * __useRemoveWardrobeItemPhotoMutation__
+ *
+ * To run a mutation, you first call `useRemoveWardrobeItemPhotoMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useRemoveWardrobeItemPhotoMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [removeWardrobeItemPhotoMutation, { data, loading, error }] = useRemoveWardrobeItemPhotoMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useRemoveWardrobeItemPhotoMutation(baseOptions?: Apollo.MutationHookOptions<RemoveWardrobeItemPhotoMutation, RemoveWardrobeItemPhotoMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<RemoveWardrobeItemPhotoMutation, RemoveWardrobeItemPhotoMutationVariables>(RemoveWardrobeItemPhotoDocument, options);
+      }
+export type RemoveWardrobeItemPhotoMutationHookResult = ReturnType<typeof useRemoveWardrobeItemPhotoMutation>;
+export type RemoveWardrobeItemPhotoMutationResult = Apollo.MutationResult<RemoveWardrobeItemPhotoMutation>;
+export type RemoveWardrobeItemPhotoMutationOptions = Apollo.BaseMutationOptions<RemoveWardrobeItemPhotoMutation, RemoveWardrobeItemPhotoMutationVariables>;
 export const DeleteWardrobeItemDocument = gql`
     mutation DeleteWardrobeItem($id: ID!) {
   deleteWardrobeItem(id: $id)

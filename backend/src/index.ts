@@ -43,7 +43,8 @@ app.use(pinoHttp({ logger }));
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:5173', // Update with frontend URL if different
 }));
-app.use(express.json());
+// Room for a wardrobe photo (MAX_PHOTO_BYTES in base64). nginx also stops at 1 MB.
+app.use(express.json({ limit: '1mb' }));
 
 // TODO: Setup Google Calendar OAuth2 routes here
 // Example:

@@ -7,6 +7,7 @@ fragment WardrobeItemFields on WardrobeItem {
   waterproof
   quantity
   notes
+  thumbnail
 }
 
 fragment OutfitFields on Outfit {
@@ -22,6 +23,13 @@ fragment OutfitFields on Outfit {
 query GetWardrobe {
   wardrobe {
     ...WardrobeItemFields
+  }
+}
+
+query GetWardrobeItemPhoto($id: ID!) {
+  wardrobeItem(id: $id) {
+    id
+    photo
   }
 }
 
@@ -74,6 +82,20 @@ mutation UpdateWardrobeItem(
     notes: $notes
   ) {
     ...WardrobeItemFields
+  }
+}
+
+mutation SetWardrobeItemPhoto($id: ID!, $photo: String!, $thumbnail: String!) {
+  setWardrobeItemPhoto(id: $id, photo: $photo, thumbnail: $thumbnail) {
+    id
+    thumbnail
+  }
+}
+
+mutation RemoveWardrobeItemPhoto($id: ID!) {
+  removeWardrobeItemPhoto(id: $id) {
+    id
+    thumbnail
   }
 }
 

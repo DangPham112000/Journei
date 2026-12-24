@@ -55,7 +55,10 @@ export function DayOutfits({ planId, day, outfits }: DayOutfitsProps) {
               )}
               <ul className="flex flex-wrap gap-1 py-1">
                 {sortItems(outfit.items).map((item) => (
-                  <li key={item.id} className="rounded-full border bg-background px-2 py-0.5 text-xs">
+                  <li key={item.id} className="flex items-center gap-1.5 rounded-full border bg-background px-2 py-0.5 text-xs">
+                    {item.thumbnail && (
+                      <img src={item.thumbnail} alt="" className="-ml-1 size-6 rounded-full object-cover" />
+                    )}
                     {item.name}
                   </li>
                 ))}

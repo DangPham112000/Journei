@@ -70,11 +70,14 @@ export type Mutation = {
   deleteScheduledActivity: Scalars['Boolean']['output'];
   /** Also takes the item out of every outfit. */
   deleteWardrobeItem: Scalars['Boolean']['output'];
+  removeWardrobeItemPhoto: WardrobeItem;
   /**
    * Turn copying the plan's activities to the Event Manager calendar on or off. Turning it on (again)
    * creates or updates every activity's event; turning it off deletes them.
    */
   setPlanCalendarSync: Plan;
+  /** Adds or replaces the item's photo. Both are JPEG data URLs of the same picture. */
+  setWardrobeItemPhoto: WardrobeItem;
   updatePlace: Place;
   updatePlan: Plan;
   updateScheduledActivity: ScheduledActivity;
@@ -160,9 +163,21 @@ export type MutationDeleteWardrobeItemArgs = {
 };
 
 
+export type MutationRemoveWardrobeItemPhotoArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationSetPlanCalendarSyncArgs = {
   enabled: Scalars['Boolean']['input'];
   planId: Scalars['ID']['input'];
+};
+
+
+export type MutationSetWardrobeItemPhotoArgs = {
+  id: Scalars['ID']['input'];
+  photo: Scalars['String']['input'];
+  thumbnail: Scalars['String']['input'];
 };
 
 
@@ -301,6 +316,7 @@ export type Query = {
   scheduledActivitiesForPlan: Array<ScheduledActivity>;
   /** Everything in the signed-in user's wardrobe. */
   wardrobe: Array<WardrobeItem>;
+  wardrobeItem: WardrobeItem;
 };
 
 
@@ -333,6 +349,11 @@ export type QueryRecommendedPlacesArgs = {
 
 export type QueryScheduledActivitiesForPlanArgs = {
   planId: Scalars['ID']['input'];
+};
+
+
+export type QueryWardrobeItemArgs = {
+  id: Scalars['ID']['input'];
 };
 
 export type ScheduledActivity = {
@@ -377,7 +398,11 @@ export type WardrobeItem = {
   id: Scalars['ID']['output'];
   name: Scalars['String']['output'];
   notes?: Maybe<Scalars['String']['output']>;
+  /** The whole photo as a JPEG data URL; null when there is none. Ask for one item at a time. */
+  photo?: Maybe<Scalars['String']['output']>;
   quantity: Scalars['Int']['output'];
+  /** Small JPEG as a data URL; null when the item has no photo. */
+  thumbnail?: Maybe<Scalars['String']['output']>;
   type: WardrobeItemType;
   /** How warm it keeps the wearer; null when it does not apply or is unknown. */
   warmth?: Maybe<Warmth>;
@@ -569,7 +594,9 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
   deletePlan?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeletePlanArgs, 'id'>>;
   deleteScheduledActivity?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteScheduledActivityArgs, 'id'>>;
   deleteWardrobeItem?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteWardrobeItemArgs, 'id'>>;
+  removeWardrobeItemPhoto?: Resolver<ResolversTypes['WardrobeItem'], ParentType, ContextType, RequireFields<MutationRemoveWardrobeItemPhotoArgs, 'id'>>;
   setPlanCalendarSync?: Resolver<ResolversTypes['Plan'], ParentType, ContextType, RequireFields<MutationSetPlanCalendarSyncArgs, 'enabled' | 'planId'>>;
+  setWardrobeItemPhoto?: Resolver<ResolversTypes['WardrobeItem'], ParentType, ContextType, RequireFields<MutationSetWardrobeItemPhotoArgs, 'id' | 'photo' | 'thumbnail'>>;
   updatePlace?: Resolver<ResolversTypes['Place'], ParentType, ContextType, RequireFields<MutationUpdatePlaceArgs, 'id'>>;
   updatePlan?: Resolver<ResolversTypes['Plan'], ParentType, ContextType, RequireFields<MutationUpdatePlanArgs, 'id'>>;
   updateScheduledActivity?: Resolver<ResolversTypes['ScheduledActivity'], ParentType, ContextType, RequireFields<MutationUpdateScheduledActivityArgs, 'id'>>;
@@ -632,6 +659,7 @@ export type QueryResolvers<ContextType = any, ParentType extends ResolversParent
   recommendedPlaces?: Resolver<Array<ResolversTypes['Place']>, ParentType, ContextType, RequireFields<QueryRecommendedPlacesArgs, 'destinationId'>>;
   scheduledActivitiesForPlan?: Resolver<Array<ResolversTypes['ScheduledActivity']>, ParentType, ContextType, RequireFields<QueryScheduledActivitiesForPlanArgs, 'planId'>>;
   wardrobe?: Resolver<Array<ResolversTypes['WardrobeItem']>, ParentType, ContextType>;
+  wardrobeItem?: Resolver<ResolversTypes['WardrobeItem'], ParentType, ContextType, RequireFields<QueryWardrobeItemArgs, 'id'>>;
 };
 
 export type ScheduledActivityResolvers<ContextType = any, ParentType extends ResolversParentTypes['ScheduledActivity'] = ResolversParentTypes['ScheduledActivity']> = {
@@ -657,7 +685,9 @@ export type WardrobeItemResolvers<ContextType = any, ParentType extends Resolver
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  photo?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   quantity?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  thumbnail?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   type?: Resolver<ResolversTypes['WardrobeItemType'], ParentType, ContextType>;
   warmth?: Resolver<Maybe<ResolversTypes['Warmth']>, ParentType, ContextType>;
   waterproof?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;

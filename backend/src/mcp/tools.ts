@@ -8,6 +8,8 @@ import { TRIP_LISTS } from '../models/TripItem';
 import { WARDROBE_ITEM_TYPES, WARMTHS } from '../models/WardrobeItem';
 import { splitterUrl } from '../billSplitter';
 import { buildOutfitDays } from '../outfitContext';
+import { MAX_PHOTO_BYTES, MAX_THUMBNAIL_BYTES } from '../photo';
+import { createPhotoLink, PHOTO_LINK_MINUTES } from './photoUpload';
 
 // Tools reuse the GraphQL resolvers so ownership checks (walking up to the owning plan) stay in
 // one place. Delete operations are intentionally not exposed: an agent could call them by mistake.
@@ -118,7 +120,7 @@ const toError = (error: unknown) => ({
   content: [{ type: 'text' as const, text: error instanceof Error ? error.message : String(error) }],
 });
 
-export function registerTools(server: McpServer, user: AuthUser) {
+export function registerTools(server: McpServer, user: AuthUser, publicOrigin: string) {
   const ctx = { user };
   const run = (fn: () => Promise<unknown>) => async () => {
     try {
@@ -354,7 +356,7 @@ export function registerTools(server: McpServer, user: AuthUser) {
     'get_wardrobe_item_photos',
     {
       description:
-        "See the photos of wardrobe items, to judge colour, style and how pieces go together. Only for items with hasPhoto true. Photos are added by the user in the app.",
+        "See the photos of wardrobe items, to judge colour, style and how pieces go together. Only for items with hasPhoto true. To add photos, use create_photo_upload_links.",
       inputSchema: { itemIds: z.array(z.string()).min(1).max(6).describe('Item ids from list_wardrobe_items') },
       annotations: { readOnlyHint: true },
     },
@@ -374,6 +376,24 @@ export function registerTools(server: McpServer, user: AuthUser) {
         return toError(error);
       }
     },
+  );
+
+  server.registerTool(
+    'create_photo_upload_links',
+    {
+      description: `Add or replace photos of wardrobe items, from pictures the user sent. Needs a way to run code and reach the web; without one, ask the user to add the photos in the app. Returns one link per item, which works once within ${PHOTO_LINK_MINUTES} minutes. POST JSON {"photo", "thumbnail"} to it, both as "data:image/jpeg;base64,..." strings: photo is the whole picture, at most 1024 px on its longest side and ${MAX_PHOTO_BYTES / 1000} KB; thumbnail is a square crop of the item, 128 x 128 px, at most ${MAX_THUMBNAIL_BYTES / 1000} KB. Turn the picture upright and drop its metadata (EXIF) first. Do not replace a photo the user did not ask to change.`,
+      inputSchema: { itemIds: z.array(z.string()).min(1).max(30).describe('Item ids from list_wardrobe_items') },
+    },
+    runWith(async ({ itemIds }: { itemIds: string[] }) => {
+      const items = [];
+      for (const id of new Set(itemIds)) items.push(await Q.wardrobeItem(null, { id }, ctx));
+      return items.map((item) => ({
+        itemId: String(item._id),
+        name: item.name,
+        hasPhoto: !!item.thumbnail,
+        uploadUrl: publicOrigin + createPhotoLink(user, String(item._id)),
+      }));
+    }),
   );
 
   server.registerTool(

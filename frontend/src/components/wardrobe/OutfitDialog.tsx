@@ -94,7 +94,7 @@ export function OutfitDialog({ planId, date, dayLabel, outfit, others, onClose }
           {data && items.length === 0 && (
             <p className="text-sm text-muted-foreground">
               Your wardrobe is empty.{' '}
-              <Link to="/wardrobe" className="text-blue-600 hover:underline">
+              <Link to="/wardrobe" className="text-primary-soft-foreground hover:underline">
                 Add what you own first
               </Link>
               .
@@ -106,7 +106,7 @@ export function OutfitDialog({ planId, date, dayLabel, outfit, others, onClose }
               {group.map((item) => (
                 <label
                   key={item.id}
-                  className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1.5 text-sm hover:bg-muted"
+                  className="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-sm hover:bg-muted"
                 >
                   <input
                     type="checkbox"
@@ -121,7 +121,7 @@ export function OutfitDialog({ planId, date, dayLabel, outfit, others, onClose }
                     }
                   />
                   {item.thumbnail && (
-                    <img src={item.thumbnail} alt="" className="size-8 shrink-0 rounded object-cover" />
+                    <img src={item.thumbnail} alt="" className="size-8 shrink-0 rounded-lg object-cover" />
                   )}
                   <span className="min-w-0 break-words">
                     {item.name}

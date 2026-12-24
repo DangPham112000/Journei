@@ -76,7 +76,7 @@ export function AddItemForm() {
           aria-label="Item type"
           value={type}
           onChange={(e) => setType(e.target.value as WardrobeItemType)}
-          className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
+          className="h-8 rounded-xl border border-input bg-transparent px-2 text-sm"
         >
           {ITEM_TYPES.map(({ value, label }) => (
             <option key={value} value={value}>

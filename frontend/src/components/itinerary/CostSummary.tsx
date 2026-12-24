@@ -53,8 +53,8 @@ export function CostSummary({ planId, days, unscheduled, otherCosts }: CostSumma
   };
 
   return (
-    <details className="group rounded-xl border bg-card">
-      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl p-3 hover:bg-muted/50">
+    <details className="group glass rounded-3xl">
+      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-3xl p-3.5 transition-colors hover:bg-muted">
         <Wallet className="size-5 shrink-0 text-muted-foreground" />
         <span className="flex-1">
           <span className="block text-xs text-muted-foreground">Estimated cost per person</span>
@@ -64,7 +64,7 @@ export function CostSummary({ planId, days, unscheduled, otherCosts }: CostSumma
         </span>
         <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" />
       </summary>
-      <div className="flex flex-col gap-2 px-3 pb-3 text-sm">
+      <div className="flex flex-col gap-2 px-3.5 pb-3.5 text-sm">
         <p className="text-xs text-muted-foreground">
           A plan, not what you have really spent. Add costs to places and travel in each day below.
         </p>

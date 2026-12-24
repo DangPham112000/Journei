@@ -13,7 +13,7 @@ import { InlineText } from './InlineText';
 import { ItemPhoto } from './ItemPhoto';
 
 const selectClass =
-  'cursor-pointer rounded bg-transparent py-0.5 hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring';
+  'cursor-pointer rounded-md bg-transparent py-0.5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring';
 
 /** Warmth says nothing about these. */
 const NOT_WORN: WardrobeItemType[] = ['BAG', 'ELECTRONICS', 'OTHER'];
@@ -35,7 +35,7 @@ export function WardrobeItemRow({ item, onDelete }: { item: WardrobeItem; onDele
   };
 
   return (
-    <li className="flex items-start gap-3 px-3 py-2">
+    <li className="flex items-start gap-3 px-4 py-3">
       <ItemPhoto item={item} />
       <div className="min-w-0 flex-1">
         <InlineText
@@ -72,7 +72,7 @@ export function WardrobeItemRow({ item, onDelete }: { item: WardrobeItem; onDele
             type="button"
             aria-pressed={item.waterproof}
             onClick={() => void saveNow({ waterproof: !item.waterproof })}
-            className={cn('inline-flex items-center gap-1 hover:underline', item.waterproof && 'font-medium text-blue-700')}
+            className={cn('inline-flex items-center gap-1 hover:underline', item.waterproof && 'font-medium text-primary-soft-foreground')}
           >
             <Droplets className="size-3" /> {item.waterproof ? 'Waterproof' : '+ Waterproof'}
           </button>

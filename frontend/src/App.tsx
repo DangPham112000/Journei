@@ -26,28 +26,28 @@ function App() {
   return (
     <div className="container mx-auto h-[calc(100vh-4rem)] p-4 flex flex-col gap-4">
       <div className="text-center shrink-0">
-        <h1 className="text-2xl md:text-4xl font-bold text-gray-900 mb-1">
+        <h1 className="text-2xl md:text-4xl font-semibold tracking-tight mb-1">
           Journey Planner
         </h1>
-        <p className="text-sm md:text-base text-gray-600">
+        <p className="text-sm md:text-base text-muted-foreground">
           Welcome, {data.me.name}!
         </p>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-4 flex-grow min-h-0">
+      <div className="flex flex-col lg:flex-row gap-4 grow min-h-0">
         <div className="flex flex-col gap-4 w-full lg:w-1/3 shrink-0 lg:h-full">
-          <div className="flex-grow overflow-auto min-h-[300px] lg:min-h-0">
+          <div className="grow overflow-auto min-h-[300px] lg:min-h-0">
             <JourneyPlanner />
           </div>
 
-          <div className="shrink-0 p-4 bg-white rounded-lg border shadow-sm">
+          <div className="shrink-0 p-4 glass rounded-3xl">
             <h2 className="text-lg font-semibold mb-3">Pinned Locations</h2>
             <LocationInput />
             {/* TODO: List pinned locations here */}
           </div>
         </div>
 
-        <div className="w-full lg:w-2/3 h-[400px] lg:h-full min-h-[400px] rounded-lg overflow-hidden border shadow-sm">
+        <div className="w-full lg:w-2/3 h-[400px] lg:h-full min-h-[400px] glass rounded-3xl overflow-hidden">
           <Suspense fallback={null}>
             <MapComponent />
           </Suspense>

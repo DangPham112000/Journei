@@ -11,7 +11,7 @@ export function LinkedText({ text }: { text: string }) {
         target="_blank"
         rel="noopener noreferrer"
         onClick={openInSafari}
-        className="text-blue-600 underline underline-offset-2 [overflow-wrap:anywhere] hover:no-underline"
+        className="text-primary-soft-foreground underline underline-offset-2 [overflow-wrap:anywhere] hover:no-underline"
       >
         {part}
       </a>

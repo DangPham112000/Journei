@@ -92,7 +92,7 @@ export function LocationDialog({ place, onClose, onSave }: LocationDialogProps) 
                   type="button"
                   disabled={busy}
                   onClick={() => void save(result.location)}
-                  className="flex w-full items-start gap-2 rounded-md p-2 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+                  className="flex w-full items-start gap-2 rounded-xl p-2 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-hidden"
                 >
                   <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                   <span>

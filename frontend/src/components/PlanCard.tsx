@@ -12,13 +12,13 @@ interface PlanCardProps {
 
 export default function PlanCard({ plan, onClick }: PlanCardProps) {
   return (
-    <Card className="mb-4 shadow-sm hover:shadow-md transition-shadow cursor-pointer w-full" onClick={() => onClick?.(plan)}>
-      <CardHeader className="pb-2">
-        <div className="flex justify-between items-start gap-2">
+    <Card className="h-full w-full cursor-pointer transition-colors hover:bg-card" onClick={() => onClick?.(plan)}>
+      <CardHeader>
+        <div className="pr-8">
             <CardTitle className="text-lg leading-tight">{plan.title}</CardTitle>
         </div>
       </CardHeader>
-      <CardContent className="pb-3">
+      <CardContent>
         <div className="flex items-center text-sm text-muted-foreground mb-2">
           <CalendarDays className="mr-1.5 h-4 w-4 shrink-0" />
           <span className="truncate">

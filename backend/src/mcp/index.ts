@@ -23,7 +23,7 @@ const instructions = (user: AuthUser, now = new Date()) =>
     'Each plan has lists of things to prepare, to buy before the trip and to buy on it: list_trip_items, create_trip_items, update_trip_item. When the user bought something, add what they paid in Bill Splitter (shared, or personal when it is just for them), then tick the item off here with that expense.',
     'To suggest what to wear: call get_outfit_context, choose from the wardrobe for each day by feels-like temperature, rain or snow, wind, what the stops involve (walking, skiing, a nice dinner) and colours that look good in the scenery, tell the user, then save with upsert_outfit.',
     'Dress in layers where outdoor cold meets heated rooms, mind that few clothes means wearing them again, and include the electronics the day needs. Say plainly when the wardrobe lacks something the weather calls for; never invent items.',
-    'Nothing can be deleted from here: that is done in the app.',
+    'Delete only what the user asked to delete, never as a side effect of tidying up. A delete cannot be undone: when a delete tool refuses, tell the user what would be lost and retry only if they agree. Its result holds what was deleted, for adding it again by hand.',
   ].join('\n');
 
 /**

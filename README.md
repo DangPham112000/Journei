@@ -181,6 +181,6 @@ Journei exposes an [MCP](https://modelcontextprotocol.io) server, so you can pla
 - **Claude.ai / Claude Desktop:** *Settings → Connectors → Add custom connector*, paste the URL.
 - **Cursor and others:** add an HTTP/remote MCP server with the same URL.
 
-Tools: `list_plans`, `get_plan`, `list_destinations`, `list_categories`, `create_destination`, `create_category`, `recommended_places`, `create_plan`, `update_plan`, `create_place`, `update_place`, `create_scheduled_activity`, `update_scheduled_activity`. An agent can only see and change the signed-in user's own plans, and cannot delete anything.
+Tools: plans, places, activities, wardrobe, outfits and trip lists can be read, created, changed and deleted (the full list is in `backend/src/mcp/tools.ts`). An agent can only see and change the signed-in user's own data. Deleting a plan, or something that takes other data with it, is refused until the agent confirms it with the user.
 
 Operator setup: in the Clerk dashboard enable *OAuth applications → Dynamic client registration*, and set `CLERK_PUBLISHABLE_KEY` on the backend (it is used to advertise Clerk as the authorization server). With `pnpm start` (Mock Mode) `/mcp` needs no sign-in.

@@ -2,11 +2,12 @@ import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { AuthUser } from '../auth';
 import { resolvers } from '../graphql/resolvers';
+import { Outfit } from '../models/Outfit';
 import { Place } from '../models/Place';
 import { Plan } from '../models/Plan';
-import { ScheduledActivity, TRAVEL_MODES } from '../models/ScheduledActivity';
-import { TRIP_LISTS } from '../models/TripItem';
-import { WARDROBE_ITEM_TYPES, WARMTHS } from '../models/WardrobeItem';
+import { ScheduledActivity, TRAVEL_MODES, type IScheduledActivity } from '../models/ScheduledActivity';
+import { TripItem, TRIP_LISTS } from '../models/TripItem';
+import { WARDROBE_ITEM_TYPES, WardrobeItem, WARMTHS } from '../models/WardrobeItem';
 import { splitterUrl } from '../billSplitter';
 import { buildOutfitDays } from '../outfitContext';
 import { findScheduleConflicts, type ScheduleConflict } from '../scheduleConflicts';
@@ -14,7 +15,8 @@ import { MAX_PHOTO_BYTES, MAX_THUMBNAIL_BYTES } from '../photo';
 import { createPhotoLink, PHOTO_LINK_MINUTES } from './photoUpload';
 
 // Tools reuse the GraphQL resolvers so ownership checks (walking up to the owning plan) stay in
-// one place. Delete operations are intentionally not exposed: an agent could call them by mistake.
+// one place. Deletes cannot be undone, so they return what was deleted, and refuse the first time when
+// more would be lost than the one thing the agent named.
 
 const Q: Record<string, any> = resolvers.Query;
 const M: Record<string, any> = resolvers.Mutation;
@@ -146,6 +148,43 @@ async function ownActivity(id: string, userId: string) {
   }
   return activity;
 }
+
+/** The user's own place. */
+async function ownPlace(id: string, userId: string) {
+  const place = await Place.findById(id);
+  if (!place || !(await Plan.exists({ _id: place.planId, userId }))) throw new Error('Place not found');
+  return place;
+}
+
+const activityView = (activity: IScheduledActivity) => ({
+  id: String(activity._id),
+  startTime: activity.startTime.toISOString(),
+  endTime: activity.endTime.toISOString(),
+  travelMode: activity.travelMode,
+  travelCost: activity.travelCost,
+});
+
+/** An agent's request cannot reach Event Manager, so say which calendar events a delete leaves. */
+const calendarLeftovers = (activities: IScheduledActivity[]) => {
+  const eventIds = activities.map((a) => a.calendarEvent?.id).filter((id): id is string => !!id);
+  if (eventIds.length === 0) return {};
+  return {
+    calendarEventsLeft: {
+      eventIds,
+      note: "These events are still in the user's Event Manager calendar. Delete them with Event Manager's delete_event, or tell the user.",
+    },
+  };
+};
+
+const confirmed = z
+  .boolean()
+  .optional()
+  .describe(
+    'Leave out first. If the delete is refused, tell the user what else would be lost, and retry with true only if they agree.',
+  );
+
+const NOT_CONFIRMED =
+  'Nothing was deleted yet. This cannot be undone and also affects what is listed here. Ask the user, then retry with confirmed=true.';
 
 const toResult = (data: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
@@ -686,6 +725,163 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
       }
       await M.setPlanSplitter(null, { planId, splitterId }, ctx);
       return { linked: true, splitterId, url: splitterUrl(splitterId) };
+    }),
+  );
+
+  const deletes = { destructiveHint: true };
+
+  server.registerTool(
+    'delete_plan',
+    {
+      description:
+        "Delete a whole plan with its places, activities, outfits and trip lists. This cannot be undone. Only when the user asked to delete this plan: call it without confirmTitle to see what would be lost, tell the user, and retry only if they agree. The wardrobe and Bill Splitter are not touched.",
+      inputSchema: {
+        planId: z.string().describe('Plan id from list_plans'),
+        confirmTitle: z
+          .string()
+          .optional()
+          .describe("The plan's exact title. Leave out first, and pass it only after the user agreed to lose what was listed"),
+      },
+      annotations: deletes,
+    },
+    runWith(async ({ planId, confirmTitle }: { planId: string; confirmTitle?: string }) => {
+      const plan = await Plan.findOne({ _id: planId, userId: user.id });
+      if (!plan) throw new Error('Plan not found');
+      const placeIds = (await Place.find({ planId }).select('_id')).map((p) => p._id);
+      const [activities, outfits, tripItems] = await Promise.all([
+        ScheduledActivity.find({ placeId: { $in: placeIds } }),
+        Outfit.countDocuments({ planId }),
+        TripItem.countDocuments({ planId }),
+      ]);
+      const contents = {
+        id: String(plan._id),
+        title: plan.title,
+        places: placeIds.length,
+        activities: activities.length,
+        outfits,
+        tripItems,
+      };
+      if (confirmTitle?.trim() !== plan.title.trim()) {
+        return {
+          deleted: false,
+          reason:
+            "Nothing was deleted yet. This cannot be undone. Tell the user what would be lost, then retry with confirmTitle set to the plan's exact title if they agree.",
+          wouldDelete: contents,
+        };
+      }
+      await M.deletePlan(null, { id: planId }, ctx);
+      return { deleted: true, plan: contents, ...calendarLeftovers(activities) };
+    }),
+  );
+
+  server.registerTool(
+    'delete_place',
+    {
+      description:
+        'Delete a place from a plan. Refuses when the place is on the schedule, because its activities are deleted too, unless confirmed is true. This cannot be undone. To take it off the schedule and keep the place, use delete_scheduled_activity.',
+      inputSchema: { placeId: z.string().describe('Place id from get_plan'), confirmed },
+      annotations: deletes,
+    },
+    runWith(async ({ placeId, confirmed }: { placeId: string; confirmed?: boolean }) => {
+      const place = await ownPlace(placeId, user.id);
+      const activities = await ScheduledActivity.find({ placeId }).sort({ startTime: 1 });
+      const contents = {
+        id: String(place._id),
+        name: place.name,
+        notes: place.notes,
+        estimatedCost: place.estimatedCost,
+        location: place.location,
+        activities: activities.map(activityView),
+      };
+      if (activities.length > 0 && !confirmed) {
+        return { deleted: false, reason: NOT_CONFIRMED, wouldDelete: contents };
+      }
+      await M.deletePlace(null, { id: placeId }, ctx);
+      return { deleted: true, place: contents, ...calendarLeftovers(activities) };
+    }),
+  );
+
+  server.registerTool(
+    'delete_scheduled_activity',
+    {
+      description: 'Take one activity off the schedule. The place stays in the plan. To change its time, use update_scheduled_activity.',
+      inputSchema: { activityId: z.string().describe('Activity id from get_plan') },
+      annotations: deletes,
+    },
+    runWith(async ({ activityId }: { activityId: string }) => {
+      const activity = await ownActivity(activityId, user.id);
+      await M.deleteScheduledActivity(null, { id: activityId }, ctx);
+      return {
+        deleted: true,
+        activity: { ...activityView(activity), placeId: String(activity.placeId) },
+        ...calendarLeftovers([activity]),
+      };
+    }),
+  );
+
+  server.registerTool(
+    'delete_wardrobe_item',
+    {
+      description:
+        "Delete something from the user's wardrobe, e.g. because it was lost, sold or given away. Refuses when outfits use it or it has a photo, because it is taken out of those outfits, past ones too, and the photo is deleted, unless confirmed is true. This cannot be undone.",
+      inputSchema: { itemId: z.string().describe('Item id from list_wardrobe_items'), confirmed },
+      annotations: deletes,
+    },
+    runWith(async ({ itemId, confirmed }: { itemId: string; confirmed?: boolean }) => {
+      const item = await WardrobeItem.findOne({ _id: itemId, userId: user.id });
+      if (!item) throw new Error('Wardrobe item not found');
+      const outfits = await Outfit.find({ itemIds: itemId }).sort({ date: 1 });
+      const contents = {
+        ...itemView(item),
+        usedInOutfits: outfits.map((o) => ({ id: String(o._id), date: o.date, occasion: o.occasion })),
+      };
+      if ((outfits.length > 0 || item.thumbnail) && !confirmed) {
+        return { deleted: false, reason: NOT_CONFIRMED, wouldDelete: contents };
+      }
+      await M.deleteWardrobeItem(null, { id: itemId }, ctx);
+      return { deleted: true, item: contents };
+    }),
+  );
+
+  server.registerTool(
+    'delete_wardrobe_item_photo',
+    {
+      description: "Delete a wardrobe item's photo and keep the item. To replace the photo, upload a new one instead. This cannot be undone.",
+      inputSchema: { itemId: z.string().describe('Item id from list_wardrobe_items') },
+      annotations: deletes,
+    },
+    runWith(async ({ itemId }: { itemId: string }) =>
+      itemView(await M.removeWardrobeItemPhoto(null, { id: itemId }, ctx)),
+    ),
+  );
+
+  server.registerTool(
+    'delete_outfit',
+    {
+      description:
+        'Delete the outfit of one day or occasion. The items stay in the wardrobe. To change what is worn, use upsert_outfit.',
+      inputSchema: { outfitId: z.string().describe('Outfit id from get_outfit_context') },
+      annotations: deletes,
+    },
+    runWith(async ({ outfitId }: { outfitId: string }) => {
+      const outfit = await Outfit.findById(outfitId).populate('itemIds');
+      await M.deleteOutfit(null, { id: outfitId }, ctx);
+      return { deleted: true, outfit: outfitView(outfit) };
+    }),
+  );
+
+  server.registerTool(
+    'delete_trip_item',
+    {
+      description:
+        "Delete an item from a plan's lists. When it is done or bought, tick it off with update_trip_item instead. An expense connected to it stays in Bill Splitter.",
+      inputSchema: { itemId: z.string().describe('Item id from list_trip_items') },
+      annotations: deletes,
+    },
+    runWith(async ({ itemId }: { itemId: string }) => {
+      const item = await TripItem.findById(itemId);
+      await M.deleteTripItem(null, { id: itemId }, ctx);
+      return { deleted: true, item: tripItemView(item) };
     }),
   );
 }

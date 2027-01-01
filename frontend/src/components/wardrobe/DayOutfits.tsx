@@ -60,6 +60,9 @@ export function DayOutfits({ planId, day, outfits }: DayOutfitsProps) {
                       <img src={item.thumbnail} alt="" className="-ml-1 size-6 rounded-full object-cover" />
                     )}
                     {item.name}
+                    {item.lostOn && item.lostOn < day.key && (
+                      <span className="font-medium text-warning">Lost</span>
+                    )}
                   </li>
                 ))}
               </ul>

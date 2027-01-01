@@ -251,6 +251,10 @@ type WardrobeItem {
   thumbnail: String
   "The whole photo as a JPEG data URL; null when there is none. Ask for one item at a time."
   photo: String
+  "Day the item was lost (yyyy-MM-dd); null while the user has it."
+  lostOn: String
+  "Where or how it was lost."
+  lostNote: String
 }
 
 "What the user wears and carries on one day of a plan."
@@ -281,8 +285,8 @@ type Query {
 
   scheduledActivitiesForPlan(planId: ID!): [ScheduledActivity!]!
 
-  "Everything in the signed-in user's wardrobe."
-  wardrobe: [WardrobeItem!]!
+  "What the signed-in user has in the wardrobe, or with lost: true what was lost, latest first."
+  wardrobe(lost: Boolean = false): [WardrobeItem!]!
   wardrobeItem(id: ID!): WardrobeItem!
   outfitsForPlan(planId: ID!): [Outfit!]!
 
@@ -401,6 +405,10 @@ type Mutation {
     quantity: Int
     "Pass null to remove them."
     notes: String
+    "Day the item was lost (yyyy-MM-dd). Pass null when it was found again; that clears lostNote too."
+    lostOn: String
+    "Where or how it was lost. Only for a lost item."
+    lostNote: String
   ): WardrobeItem!
 
   "Adds or replaces the item's photo. Both are JPEG data URLs of the same picture."
@@ -414,7 +422,7 @@ type Mutation {
 
   removeWardrobeItemPhoto(id: ID!): WardrobeItem!
 
-  "Also takes the item out of every outfit."
+  "Also takes the item out of every outfit. To keep a lost item on record, set lostOn instead."
   deleteWardrobeItem(id: ID!): Boolean!
 
   "Creates the outfit of a day and occasion, or replaces it when there is one."

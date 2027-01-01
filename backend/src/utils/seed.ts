@@ -103,6 +103,14 @@ export const seedMockData = async () => {
   const sneakers = await item({ name: 'White sneakers', type: 'FOOTWEAR', color: 'White' });
   const camera = await item({ name: 'Fujifilm X-T30', type: 'ELECTRONICS', notes: 'Needs a spare battery when it is cold' });
   await item({ name: 'Wool socks', type: 'ACCESSORY', color: 'Grey', warmth: 'WARM', quantity: 3 });
+  await item({
+    name: 'Leather gloves',
+    type: 'ACCESSORY',
+    color: 'Black',
+    warmth: 'WARM',
+    lostOn: '2026-11-02',
+    lostNote: 'Left on the night bus to Da Lat',
+  });
 
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const pad = (n: number) => String(n).padStart(2, '0');

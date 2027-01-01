@@ -105,12 +105,18 @@ async function checkExpense(expense: { id: string; personal: boolean }, item: an
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** The UTC start of a day written as yyyy-MM-dd. */
+function parseDay(value: string, field: string) {
+  const day = new Date(`${value}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(day.getTime()) || !day.toISOString().startsWith(value)) {
+    throw new Error(`${field} must be a real day written as yyyy-MM-dd`);
+  }
+  return day;
+}
+
 /** Plan dates are instants, so the user's time zone can put a day one off the UTC date. */
 function checkPlanDay(date: string, plan: { startDate: Date; endDate: Date }) {
-  const day = new Date(`${date}T00:00:00Z`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(day.getTime()) || !day.toISOString().startsWith(date)) {
-    throw new Error('date must be a real day written as yyyy-MM-dd');
-  }
+  const day = parseDay(date, 'date');
   if (day.getTime() < plan.startDate.getTime() - DAY_MS || day.getTime() > plan.endDate.getTime() + DAY_MS) {
     throw new Error("date must be within the plan's dates");
   }
@@ -184,8 +190,10 @@ export const resolvers = {
         .sort({ startTime: 1 });
     }),
 
-    wardrobe: requireAuth(async (_: any, __: any, context: any) => {
-      return await WardrobeItem.find({ userId: context.user.id }).sort({ type: 1, name: 1 });
+    wardrobe: requireAuth(async (_: any, { lost }: { lost?: boolean | null }, context: any) => {
+      const userId = context.user.id;
+      if (lost) return await WardrobeItem.find({ userId, lostOn: { $ne: null } }).sort({ lostOn: -1, name: 1 });
+      return await WardrobeItem.find({ userId, lostOn: null }).sort({ type: 1, name: 1 });
     }),
 
     wardrobeItem: requireAuth(async (_: any, { id }: { id: string }, context: any) => {
@@ -506,6 +514,13 @@ export const resolvers = {
       if (args.color !== undefined) item.color = args.color;
       if (args.warmth !== undefined) item.warmth = args.warmth;
       if (args.notes !== undefined) item.notes = args.notes;
+      if (args.lostOn !== undefined) {
+        if (args.lostOn !== null) parseDay(args.lostOn, 'lostOn');
+        item.lostOn = args.lostOn;
+        if (args.lostOn === null) item.lostNote = null;
+      }
+      if (args.lostNote != null && !item.lostOn) throw new Error('Only a lost item has a lostNote. Set lostOn too');
+      if (args.lostNote !== undefined) item.lostNote = args.lostNote;
       return await item.save();
     }),
 
@@ -538,8 +553,13 @@ export const resolvers = {
       checkPlanDay(args.date, plan);
       const itemIds = [...new Set<string>(args.itemIds)];
       if (itemIds.length === 0) throw new Error('Choose at least one item');
-      const owned = await WardrobeItem.countDocuments({ _id: { $in: itemIds }, userId: context.user.id });
-      if (owned !== itemIds.length) throw new Error('Some items are not in your wardrobe');
+      const owned = await WardrobeItem.find({ _id: { $in: itemIds }, userId: context.user.id });
+      if (owned.length !== itemIds.length) throw new Error('Some items are not in your wardrobe');
+      // Days up to the loss may still show what was worn.
+      const lost = owned.filter((i) => i.lostOn && i.lostOn < args.date);
+      if (lost.length > 0) {
+        throw new Error(`Lost before this day: ${lost.map((i) => i.name).join(', ')}. Leave it out of the outfit`);
+      }
 
       return await Outfit.findOneAndUpdate(
         { planId: plan._id, date: args.date, occasion: (args.occasion ?? '').trim() },

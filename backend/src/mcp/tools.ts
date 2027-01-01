@@ -119,6 +119,7 @@ const itemView = (item: any) => ({
   quantity: item.quantity,
   notes: item.notes,
   hasPhoto: !!item.thumbnail,
+  ...(item.lostOn && { lostOn: item.lostOn, lostNote: item.lostNote }),
 });
 
 const tripItemView = (item: any) => ({
@@ -135,7 +136,11 @@ const outfitView = (outfit: any) => ({
   id: String(outfit._id),
   date: outfit.date,
   occasion: outfit.occasion,
-  items: outfit.itemIds.map((i: any) => ({ id: String(i._id), name: i.name })),
+  items: outfit.itemIds.map((i: any) => ({
+    id: String(i._id),
+    name: i.name,
+    ...(i.lostOn && { lostOn: i.lostOn }),
+  })),
   note: outfit.note,
 });
 
@@ -459,10 +464,13 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
     'list_wardrobe_items',
     {
       description:
-        "List what the signed-in user owns and may take on a trip: clothes, shoes, accessories, bags and electronics.",
+        "List what the signed-in user owns and may take on a trip: clothes, shoes, accessories, bags and electronics. Lost items are left out; pass lost=true to list those instead, with when and how they were lost.",
+      inputSchema: {
+        lost: z.boolean().optional().describe('true lists only what was lost, latest first. Default false'),
+      },
       annotations: { readOnlyHint: true },
     },
-    run(async () => (await Q.wardrobe(null, {}, ctx)).map(itemView)),
+    runWith(async ({ lost }: { lost?: boolean }) => (await Q.wardrobe(null, { lost }, ctx)).map(itemView)),
   );
 
   server.registerTool(
@@ -539,7 +547,8 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
   server.registerTool(
     'update_wardrobe_item',
     {
-      description: 'Update a wardrobe item. Only the fields you pass are changed.',
+      description:
+        'Update a wardrobe item. Only the fields you pass are changed. When the user lost an item, set lostOn instead of deleting it: it leaves the wardrobe, and stays with its photo and past outfits under Lost items. Set lostOn to null when it was found. When only some of several were lost, lower quantity instead.',
       inputSchema: {
         itemId: z.string().describe('Item id from list_wardrobe_items'),
         name: itemFields.name.optional(),
@@ -549,6 +558,12 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
         waterproof: itemFields.waterproof.optional(),
         quantity: itemFields.quantity.optional(),
         notes: itemFields.notes.nullable().optional(),
+        lostOn: z
+          .string()
+          .nullable()
+          .optional()
+          .describe('Day it was lost as yyyy-MM-dd; today when the user does not say. null: found again, which clears lostNote too'),
+        lostNote: z.string().nullable().optional().describe('Where or how it was lost. Only for a lost item'),
       },
     },
     runWith(async ({ itemId, ...rest }: { itemId: string; [k: string]: unknown }) =>
@@ -560,7 +575,7 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
     'get_outfit_context',
     {
       description:
-        "Everything needed to choose what to wear on a trip, in one call: each day's stops with their notes, the weather there (with feels-like temperature, wind, snow and UV), the outfits already saved, and the whole wardrobe. weather is null more than 16 days ahead, in the past, or when no stop is on the map; then go by the usual climate and tell the user it is a guess.",
+        "Everything needed to choose what to wear on a trip, in one call: each day's stops with their notes, the weather there (with feels-like temperature, wind, snow and UV), the outfits already saved, and the wardrobe without lost items. An outfit item with lostOn was lost on that day: suggest a replacement on later days. weather is null more than 16 days ahead, in the past, or when no stop is on the map; then go by the usual climate and tell the user it is a guess.",
       inputSchema: {
         planId: z.string().describe('Plan id from list_plans'),
         timeZone: timeZoneName
@@ -823,7 +838,7 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
     'delete_wardrobe_item',
     {
       description:
-        "Delete something from the user's wardrobe, e.g. because it was lost, sold or given away. Refuses when outfits use it or it has a photo, because it is taken out of those outfits, past ones too, and the photo is deleted, unless confirmed is true. This cannot be undone.",
+        "Delete something from the user's wardrobe for good, e.g. because it was sold, given away or added by mistake. For something lost, use update_wardrobe_item with lostOn instead, which keeps it on record. Refuses when outfits use it or it has a photo, because it is taken out of those outfits, past ones too, and the photo is deleted, unless confirmed is true. This cannot be undone.",
       inputSchema: { itemId: z.string().describe('Item id from list_wardrobe_items'), confirmed },
       annotations: deletes,
     },

@@ -19,7 +19,7 @@ const selectClass =
 const NOT_WORN: WardrobeItemType[] = ['BAG', 'ELECTRONICS', 'OTHER'];
 
 /** One item; every value is edited in place. */
-export function WardrobeItemRow({ item, onDelete }: { item: WardrobeItem; onDelete: () => void }) {
+export function WardrobeItemRow({ item, onRemove }: { item: WardrobeItem; onRemove: () => void }) {
   const [update] = useUpdateWardrobeItemMutation();
   const [error, setError] = useState<string | null>(null);
 
@@ -113,7 +113,7 @@ export function WardrobeItemRow({ item, onDelete }: { item: WardrobeItem; onDele
         />
         {error && <p className="text-xs text-destructive">{error}</p>}
       </div>
-      <Button variant="ghost" size="icon" aria-label={`Delete ${item.name}`} onClick={onDelete}>
+      <Button variant="ghost" size="icon" aria-label={`Remove ${item.name}`} onClick={onRemove}>
         <Trash2 className="size-4 text-muted-foreground" />
       </Button>
     </li>

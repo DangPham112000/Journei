@@ -81,7 +81,7 @@ export type Mutation = {
   deleteScheduledActivity: Scalars['Boolean']['output'];
   /** Its expense, if any, stays in Bill Splitter. */
   deleteTripItem: Scalars['Boolean']['output'];
-  /** Also takes the item out of every outfit. */
+  /** Also takes the item out of every outfit. To keep a lost item on record, set lostOn instead. */
   deleteWardrobeItem: Scalars['Boolean']['output'];
   /** Delete the item's expense in Bill Splitter. */
   removeTripItemCost: TripItem;
@@ -294,6 +294,8 @@ export type MutationUpdateTripItemArgs = {
 export type MutationUpdateWardrobeItemArgs = {
   color?: InputMaybe<Scalars['String']['input']>;
   id: Scalars['ID']['input'];
+  lostNote?: InputMaybe<Scalars['String']['input']>;
+  lostOn?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   notes?: InputMaybe<Scalars['String']['input']>;
   quantity?: InputMaybe<Scalars['Int']['input']>;
@@ -400,7 +402,7 @@ export type Query = {
   tripItems: Array<TripItem>;
   /** Null when the plan has no splitter. Fails when Bill Splitter cannot be reached. */
   tripSpending?: Maybe<TripSpending>;
-  /** Everything in the signed-in user's wardrobe. */
+  /** What the signed-in user has in the wardrobe, or with lost: true what was lost, latest first. */
   wardrobe: Array<WardrobeItem>;
   wardrobeItem: WardrobeItem;
 };
@@ -446,6 +448,11 @@ export type QueryTripItemsArgs = {
 
 export type QueryTripSpendingArgs = {
   planId: Scalars['ID']['input'];
+};
+
+
+export type QueryWardrobeArgs = {
+  lost?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
@@ -589,6 +596,10 @@ export type WardrobeItem = {
   __typename?: 'WardrobeItem';
   color?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
+  /** Where or how it was lost. */
+  lostNote?: Maybe<Scalars['String']['output']>;
+  /** Day the item was lost (yyyy-MM-dd); null while the user has it. */
+  lostOn?: Maybe<Scalars['String']['output']>;
   name: Scalars['String']['output'];
   notes?: Maybe<Scalars['String']['output']>;
   /** The whole photo as a JPEG data URL; null when there is none. Ask for one item at a time. */
@@ -884,7 +895,7 @@ export type QueryResolvers<ContextType = any, ParentType extends ResolversParent
   splitters?: Resolver<Array<ResolversTypes['SplitterOption']>, ParentType, ContextType>;
   tripItems?: Resolver<Array<ResolversTypes['TripItem']>, ParentType, ContextType, RequireFields<QueryTripItemsArgs, 'planId'>>;
   tripSpending?: Resolver<Maybe<ResolversTypes['TripSpending']>, ParentType, ContextType, RequireFields<QueryTripSpendingArgs, 'planId'>>;
-  wardrobe?: Resolver<Array<ResolversTypes['WardrobeItem']>, ParentType, ContextType>;
+  wardrobe?: Resolver<Array<ResolversTypes['WardrobeItem']>, ParentType, ContextType, RequireFields<QueryWardrobeArgs, 'lost'>>;
   wardrobeItem?: Resolver<ResolversTypes['WardrobeItem'], ParentType, ContextType, RequireFields<QueryWardrobeItemArgs, 'id'>>;
 };
 
@@ -963,6 +974,8 @@ export type UserResolvers<ContextType = any, ParentType extends ResolversParentT
 export type WardrobeItemResolvers<ContextType = any, ParentType extends ResolversParentTypes['WardrobeItem'] = ResolversParentTypes['WardrobeItem']> = {
   color?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  lostNote?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  lostOn?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   photo?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;

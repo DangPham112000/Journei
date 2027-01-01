@@ -44,7 +44,9 @@ export function OutfitDialog({ planId, date, dayLabel, outfit, others, onClose }
   const [upsertOutfit] = useUpsertOutfitMutation();
   const [deleteOutfit] = useDeleteOutfitMutation();
 
-  const items = data?.wardrobe ?? [];
+  // What was lost since stays on the outfit until the user takes it out.
+  const lost = outfit?.items.filter((i) => i.lostOn) ?? [];
+  const items = data ? [...data.wardrobe, ...lost.filter((l) => !data.wardrobe.some((i) => i.id === l.id))] : [];
   const itemIds = items.filter((i) => selected.has(i.id)).map((i) => i.id);
 
   const save = async () => {
@@ -126,6 +128,7 @@ export function OutfitDialog({ planId, date, dayLabel, outfit, others, onClose }
                   <span className="min-w-0 break-words">
                     {item.name}
                     {item.color && <span className="text-muted-foreground"> · {item.color}</span>}
+                    {item.lostOn && <span className="text-warning"> · Lost</span>}
                   </span>
                 </label>
               ))}

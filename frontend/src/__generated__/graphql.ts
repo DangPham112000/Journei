@@ -366,14 +366,14 @@ export type MeQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type MeQuery = { me: { id: string, name: string, email: string, avatar: string | null } | null };
 
-export type WardrobeItemFieldsFragment = { id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null };
+export type WardrobeItemFieldsFragment = { id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null, lostOn: string | null, lostNote: string | null };
 
-export type OutfitFieldsFragment = { id: string, date: string, occasion: string, note: string | null, items: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null }> };
+export type OutfitFieldsFragment = { id: string, date: string, occasion: string, note: string | null, items: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null, lostOn: string | null, lostNote: string | null }> };
 
 export type GetWardrobeQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type GetWardrobeQuery = { wardrobe: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null }> };
+export type GetWardrobeQuery = { wardrobe: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null, lostOn: string | null, lostNote: string | null }>, lostItems: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null, lostOn: string | null, lostNote: string | null }> };
 
 export type GetWardrobeItemPhotoQueryVariables = Exact<{
   id: string | number;
@@ -387,7 +387,7 @@ export type GetOutfitsForPlanQueryVariables = Exact<{
 }>;
 
 
-export type GetOutfitsForPlanQuery = { outfitsForPlan: Array<{ id: string, date: string, occasion: string, note: string | null, items: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null }> }> };
+export type GetOutfitsForPlanQuery = { outfitsForPlan: Array<{ id: string, date: string, occasion: string, note: string | null, items: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null, lostOn: string | null, lostNote: string | null }> }> };
 
 export type CreateWardrobeItemMutationVariables = Exact<{
   name: string;
@@ -400,7 +400,7 @@ export type CreateWardrobeItemMutationVariables = Exact<{
 }>;
 
 
-export type CreateWardrobeItemMutation = { createWardrobeItem: { id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null } };
+export type CreateWardrobeItemMutation = { createWardrobeItem: { id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null, lostOn: string | null, lostNote: string | null } };
 
 export type UpdateWardrobeItemMutationVariables = Exact<{
   id: string | number;
@@ -411,10 +411,12 @@ export type UpdateWardrobeItemMutationVariables = Exact<{
   waterproof?: boolean | null | undefined;
   quantity?: number | null | undefined;
   notes?: string | null | undefined;
+  lostOn?: string | null | undefined;
+  lostNote?: string | null | undefined;
 }>;
 
 
-export type UpdateWardrobeItemMutation = { updateWardrobeItem: { id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null } };
+export type UpdateWardrobeItemMutation = { updateWardrobeItem: { id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null, lostOn: string | null, lostNote: string | null } };
 
 export type SetWardrobeItemPhotoMutationVariables = Exact<{
   id: string | number;
@@ -448,7 +450,7 @@ export type UpsertOutfitMutationVariables = Exact<{
 }>;
 
 
-export type UpsertOutfitMutation = { upsertOutfit: { id: string, date: string, occasion: string, note: string | null, items: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null }> } };
+export type UpsertOutfitMutation = { upsertOutfit: { id: string, date: string, occasion: string, note: string | null, items: Array<{ id: string, name: string, type: WardrobeItemType, color: string | null, warmth: Warmth | null, waterproof: boolean, quantity: number, notes: string | null, thumbnail: string | null, lostOn: string | null, lostNote: string | null }> } };
 
 export type DeleteOutfitMutationVariables = Exact<{
   id: string | number;
@@ -499,6 +501,8 @@ export const WardrobeItemFieldsFragmentDoc = gql`
   quantity
   notes
   thumbnail
+  lostOn
+  lostNote
 }
     `;
 export const OutfitFieldsFragmentDoc = gql`
@@ -2165,6 +2169,9 @@ export const GetWardrobeDocument = gql`
   wardrobe {
     ...WardrobeItemFields
   }
+  lostItems: wardrobe(lost: true) {
+    ...WardrobeItemFields
+  }
 }
     ${WardrobeItemFieldsFragmentDoc}`;
 
@@ -2337,7 +2344,7 @@ export type CreateWardrobeItemMutationHookResult = ReturnType<typeof useCreateWa
 export type CreateWardrobeItemMutationResult = Apollo.MutationResult<CreateWardrobeItemMutation>;
 export type CreateWardrobeItemMutationOptions = Apollo.BaseMutationOptions<CreateWardrobeItemMutation, CreateWardrobeItemMutationVariables>;
 export const UpdateWardrobeItemDocument = gql`
-    mutation UpdateWardrobeItem($id: ID!, $name: String, $type: WardrobeItemType, $color: String, $warmth: Warmth, $waterproof: Boolean, $quantity: Int, $notes: String) {
+    mutation UpdateWardrobeItem($id: ID!, $name: String, $type: WardrobeItemType, $color: String, $warmth: Warmth, $waterproof: Boolean, $quantity: Int, $notes: String, $lostOn: String, $lostNote: String) {
   updateWardrobeItem(
     id: $id
     name: $name
@@ -2347,6 +2354,8 @@ export const UpdateWardrobeItemDocument = gql`
     waterproof: $waterproof
     quantity: $quantity
     notes: $notes
+    lostOn: $lostOn
+    lostNote: $lostNote
   ) {
     ...WardrobeItemFields
   }
@@ -2375,6 +2384,8 @@ export type UpdateWardrobeItemMutationFn = Apollo.MutationFunction<UpdateWardrob
  *      waterproof: // value for 'waterproof'
  *      quantity: // value for 'quantity'
  *      notes: // value for 'notes'
+ *      lostOn: // value for 'lostOn'
+ *      lostNote: // value for 'lostNote'
  *   },
  * });
  */

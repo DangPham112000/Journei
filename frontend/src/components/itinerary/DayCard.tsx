@@ -316,6 +316,10 @@ export function DayCard({
     day.estimatedCost > 0 && `est. ${formatVnd(day.estimatedCost)}`,
   ].filter(Boolean);
 
+  const lostItems = [
+    ...new Set(outfits.flatMap((o) => o.items.filter((i) => i.lostOn && i.lostOn < day.key).map((i) => i.name))),
+  ];
+
   return (
     <section className="glass rounded-3xl">
       <h3>
@@ -359,6 +363,9 @@ export function DayCard({
                     .join(' · ')}
                 </span>
               </span>
+            )}
+            {!open && lostItems.length > 0 && (
+              <span className="mt-1 block text-xs font-medium text-warning">Lost: {lostItems.join(', ')}</span>
             )}
           </span>
           <ChevronDown

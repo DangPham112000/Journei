@@ -30,6 +30,10 @@ export interface IWardrobeItem extends Document {
   notes?: string | null;
   /** Small JPEG data URL, for lists; the photo itself is a WardrobePhoto. Null without a photo. */
   thumbnail?: string | null;
+  /** yyyy-MM-dd as the user sees the day. Set when the item was lost; null while the user has it. */
+  lostOn?: string | null;
+  /** Where or how it was lost. */
+  lostNote?: string | null;
 }
 
 const WardrobeItemSchema: Schema = new Schema({
@@ -42,6 +46,8 @@ const WardrobeItemSchema: Schema = new Schema({
   quantity: { type: Number, min: 1, default: 1 },
   notes: { type: String, default: null },
   thumbnail: { type: String, default: null },
+  lostOn: { type: String, default: null },
+  lostNote: { type: String, default: null },
 }, { timestamps: true });
 
 export const WardrobeItem = mongoose.model<IWardrobeItem>('WardrobeItem', WardrobeItemSchema);

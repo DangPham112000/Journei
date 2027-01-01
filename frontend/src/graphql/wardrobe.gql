@@ -8,6 +8,8 @@ fragment WardrobeItemFields on WardrobeItem {
   quantity
   notes
   thumbnail
+  lostOn
+  lostNote
 }
 
 fragment OutfitFields on Outfit {
@@ -22,6 +24,9 @@ fragment OutfitFields on Outfit {
 
 query GetWardrobe {
   wardrobe {
+    ...WardrobeItemFields
+  }
+  lostItems: wardrobe(lost: true) {
     ...WardrobeItemFields
   }
 }
@@ -70,6 +75,8 @@ mutation UpdateWardrobeItem(
   $waterproof: Boolean
   $quantity: Int
   $notes: String
+  $lostOn: String
+  $lostNote: String
 ) {
   updateWardrobeItem(
     id: $id
@@ -80,6 +87,8 @@ mutation UpdateWardrobeItem(
     waterproof: $waterproof
     quantity: $quantity
     notes: $notes
+    lostOn: $lostOn
+    lostNote: $lostNote
   ) {
     ...WardrobeItemFields
   }

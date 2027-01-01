@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,22 +15,29 @@ import {
   GetWardrobeDocument,
   useDeleteWardrobeItemMutation,
   useGetWardrobeQuery,
+  useUpdateWardrobeItemMutation,
 } from '../../__generated__/graphql';
 import { AddItemForm } from '../../components/wardrobe/AddItemForm';
+import { LostItems } from '../../components/wardrobe/LostItems';
 import { WardrobeItemRow } from '../../components/wardrobe/WardrobeItemRow';
 
 /** What the user owns and may take on a trip, by type. */
 export default function WardrobePage() {
   // An agent may have added items since the last visit.
   const { data, loading, error } = useGetWardrobeQuery({ fetchPolicy: 'cache-and-network' });
-  const [toDelete, setToDelete] = useState<WardrobeItem | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [toRemove, setToRemove] = useState<WardrobeItem | null>(null);
+  const [showLost, setShowLost] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const [deleteItem, { loading: deleting }] = useDeleteWardrobeItemMutation({
     refetchQueries: [GetWardrobeDocument],
     // Its outfits have changed too.
     update: (cache) => {
       cache.evict({ fieldName: 'outfitsForPlan' });
     },
+  });
+  const [updateItem, { loading: marking }] = useUpdateWardrobeItemMutation({
+    refetchQueries: [GetWardrobeDocument],
+    awaitRefetchQueries: true,
   });
 
   if (loading && !data) {
@@ -44,15 +52,25 @@ export default function WardrobePage() {
   }
 
   const items = data?.wardrobe ?? [];
-  const confirmDelete = async () => {
-    if (!toDelete) return;
-    setDeleteError(null);
+  const lostItems = data?.lostItems ?? [];
+  const askRemove = (item: WardrobeItem) => {
+    setRemoveError(null);
+    setToRemove(item);
+  };
+  const remove = async (change: (id: string) => Promise<unknown>) => {
+    if (!toRemove) return;
+    setRemoveError(null);
     try {
-      await deleteItem({ variables: { id: toDelete.id } });
-      setToDelete(null);
+      await change(toRemove.id);
+      setToRemove(null);
     } catch (e) {
-      setDeleteError(errorText(e));
+      setRemoveError(errorText(e));
     }
+  };
+  const markLost = async (id: string) => {
+    await updateItem({ variables: { id, lostOn: format(new Date(), 'yyyy-MM-dd') } });
+    // Shows where the item went, and lets the user add how it was lost.
+    setShowLost(true);
   };
 
   return (
@@ -78,32 +96,46 @@ export default function WardrobePage() {
               <WardrobeItemRow
                 key={item.id}
                 item={item}
-                onDelete={() => {
-                  setDeleteError(null);
-                  setToDelete(item);
-                }}
+                onRemove={() => askRemove(item)}
               />
             ))}
           </ul>
         </section>
       ))}
 
-      <Dialog open={!!toDelete} onOpenChange={(open) => !open && setToDelete(null)}>
+      {lostItems.length > 0 && (
+        <LostItems items={lostItems} open={showLost} onOpenChange={setShowLost} onDelete={askRemove} />
+      )}
+
+      <Dialog open={!!toRemove} onOpenChange={(open) => !open && setToRemove(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete {toDelete?.name}?</DialogTitle>
+            <DialogTitle>
+              {toRemove?.lostOn ? 'Delete' : 'Remove'} {toRemove?.name}?
+            </DialogTitle>
             <DialogDescription>
-              It is also taken out of every outfit that uses it. This cannot be undone.
+              {toRemove && !toRemove.lostOn &&
+                'If you lost it, mark it as lost: it moves to Lost items with its photo, and past outfits keep it. '}
+              Deleting also takes it out of every outfit and cannot be undone.
             </DialogDescription>
           </DialogHeader>
-          {deleteError && <p className="text-sm text-destructive">{deleteError}</p>}
+          {removeError && <p className="text-sm text-destructive">{removeError}</p>}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setToDelete(null)}>
+            <Button variant="outline" onClick={() => setToRemove(null)}>
               Cancel
             </Button>
-            <Button variant="destructive" disabled={deleting} onClick={() => void confirmDelete()}>
-              {deleting ? 'Deleting…' : 'Delete'}
+            <Button
+              variant="destructive"
+              disabled={deleting || marking}
+              onClick={() => void remove((id) => deleteItem({ variables: { id } }))}
+            >
+              {deleting ? 'Deleting…' : 'Delete for good'}
             </Button>
+            {toRemove && !toRemove.lostOn && (
+              <Button disabled={deleting || marking} onClick={() => void remove(markLost)}>
+                {marking ? 'Saving…' : 'Mark as lost'}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

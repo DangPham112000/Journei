@@ -8,6 +8,8 @@ interface InlineNotesProps {
   value: string;
   /** What the notes are about, e.g. "Night Market". */
   label: string;
+  /** Text of the button that adds notes when there are none. */
+  addLabel?: string;
   onSave: (value: string) => Promise<unknown>;
 }
 
@@ -15,7 +17,7 @@ interface InlineNotesProps {
  * Notes of several lines edited in place: leaving the field saves, Escape cancels. The notes may
  * hold links, so a button next to them starts the edit instead of a click on the text.
  */
-export function InlineNotes({ value, label, onSave }: InlineNotesProps) {
+export function InlineNotes({ value, label, addLabel = 'Notes', onSave }: InlineNotesProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const cancelled = useRef(false);
@@ -66,7 +68,7 @@ export function InlineNotes({ value, label, onSave }: InlineNotesProps) {
         onClick={edit}
         className="self-start text-xs text-muted-foreground hover:underline"
       >
-        + Notes
+        + {addLabel}
       </button>
     );
   }

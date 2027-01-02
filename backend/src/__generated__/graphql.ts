@@ -152,6 +152,7 @@ export type MutationCreatePlanSplitterArgs = {
 
 export type MutationCreateScheduledActivityArgs = {
   endTime: Scalars['String']['input'];
+  notes?: InputMaybe<Scalars['String']['input']>;
   placeId: Scalars['ID']['input'];
   startTime: Scalars['String']['input'];
   travelCost?: InputMaybe<Scalars['Float']['input']>;
@@ -273,6 +274,7 @@ export type MutationUpdatePlanArgs = {
 export type MutationUpdateScheduledActivityArgs = {
   endTime?: InputMaybe<Scalars['String']['input']>;
   id: Scalars['ID']['input'];
+  notes?: InputMaybe<Scalars['String']['input']>;
   placeId?: InputMaybe<Scalars['ID']['input']>;
   startTime?: InputMaybe<Scalars['String']['input']>;
   travelCost?: InputMaybe<Scalars['Float']['input']>;
@@ -472,6 +474,8 @@ export type ScheduledActivity = {
   calendarEvent?: Maybe<CalendarEventLink>;
   endTime: Scalars['String']['output'];
   id: Scalars['ID']['output'];
+  /** Notes about this visit only. Place.notes is about the place and shows on every visit. */
+  notes?: Maybe<Scalars['String']['output']>;
   place: Place;
   startTime: Scalars['String']['output'];
   /** Estimated cost per person in VND of getting here (taxi, train ticket); null when unknown. */
@@ -904,6 +908,7 @@ export type ScheduledActivityResolvers<ContextType = any, ParentType extends Res
   calendarEvent?: Resolver<Maybe<ResolversTypes['CalendarEventLink']>, ParentType, ContextType>;
   endTime?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   place?: Resolver<ResolversTypes['Place'], ParentType, ContextType>;
   startTime?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   travelCost?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;

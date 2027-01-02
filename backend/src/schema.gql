@@ -190,6 +190,8 @@ type ScheduledActivity {
   travelMode: TravelMode
   "Estimated cost per person in VND of getting here (taxi, train ticket); null when unknown."
   travelCost: Float
+  "Notes about this visit only. Place.notes is about the place and shows on every visit."
+  notes: String
   "The activity's event in Event Manager, or null when it is not on the calendar."
   calendarEvent: CalendarEventLink
   """
@@ -368,6 +370,8 @@ type Mutation {
     endTime: String!
     travelMode: TravelMode
     travelCost: Float
+    "About this visit only."
+    notes: String
   ): ScheduledActivity!
 
   updateScheduledActivity(
@@ -379,6 +383,8 @@ type Mutation {
     travelMode: TravelMode
     "Pass null to remove the cost."
     travelCost: Float
+    "About this visit only. Pass null to remove them."
+    notes: String
   ): ScheduledActivity!
 
   deleteScheduledActivity(id: ID!): Boolean!

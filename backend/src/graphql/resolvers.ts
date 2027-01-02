@@ -434,6 +434,7 @@ export const resolvers = {
         endTime: args.endTime,
         travelMode: args.travelMode ?? null,
         travelCost: args.travelCost ?? null,
+        notes: args.notes?.trim() || null,
       });
       await syncActivity(activity._id, sessionToken(context));
 
@@ -467,6 +468,7 @@ export const resolvers = {
       if (args.endTime) activity.endTime = args.endTime;
       if (args.travelMode !== undefined) activity.travelMode = args.travelMode;
       if (args.travelCost !== undefined) activity.travelCost = args.travelCost;
+      if (args.notes !== undefined) activity.notes = args.notes?.trim() || null;
 
       await activity.save();
       await syncActivity(activity._id, sessionToken(context));

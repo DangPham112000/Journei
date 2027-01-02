@@ -224,7 +224,7 @@ export type GetScheduledActivitiesForPlanQueryVariables = Exact<{
 }>;
 
 
-export type GetScheduledActivitiesForPlanQuery = { scheduledActivitiesForPlan: Array<{ id: string, startTime: string, endTime: string, travelMode: TravelMode | null, travelCost: number | null, calendarEvent: { id: string, url: string } | null, calendarConflicts: Array<{ id: string, title: string, startTime: string, endTime: string, url: string }>, place: { id: string, name: string, category: { name: string }, destination: { name: string } } }> };
+export type GetScheduledActivitiesForPlanQuery = { scheduledActivitiesForPlan: Array<{ id: string, startTime: string, endTime: string, travelMode: TravelMode | null, travelCost: number | null, notes: string | null, calendarEvent: { id: string, url: string } | null, calendarConflicts: Array<{ id: string, title: string, startTime: string, endTime: string, url: string }>, place: { id: string, name: string, category: { name: string }, destination: { name: string } } }> };
 
 export type CreateScheduledActivityMutationVariables = Exact<{
   placeId: string | number;
@@ -297,6 +297,14 @@ export type SetTravelCostMutationVariables = Exact<{
 
 
 export type SetTravelCostMutation = { updateScheduledActivity: { id: string, travelCost: number | null } };
+
+export type SetVisitNotesMutationVariables = Exact<{
+  id: string | number;
+  notes?: string | null | undefined;
+}>;
+
+
+export type SetVisitNotesMutation = { updateScheduledActivity: { id: string, notes: string | null } };
 
 export type SetOtherCostsMutationVariables = Exact<{
   id: string | number;
@@ -1462,6 +1470,7 @@ export const GetScheduledActivitiesForPlanDocument = gql`
     endTime
     travelMode
     travelCost
+    notes
     calendarEvent {
       id
       url
@@ -1851,6 +1860,41 @@ export function useSetTravelCostMutation(baseOptions?: Apollo.MutationHookOption
 export type SetTravelCostMutationHookResult = ReturnType<typeof useSetTravelCostMutation>;
 export type SetTravelCostMutationResult = Apollo.MutationResult<SetTravelCostMutation>;
 export type SetTravelCostMutationOptions = Apollo.BaseMutationOptions<SetTravelCostMutation, SetTravelCostMutationVariables>;
+export const SetVisitNotesDocument = gql`
+    mutation SetVisitNotes($id: ID!, $notes: String) {
+  updateScheduledActivity(id: $id, notes: $notes) {
+    id
+    notes
+  }
+}
+    `;
+export type SetVisitNotesMutationFn = Apollo.MutationFunction<SetVisitNotesMutation, SetVisitNotesMutationVariables>;
+
+/**
+ * __useSetVisitNotesMutation__
+ *
+ * To run a mutation, you first call `useSetVisitNotesMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useSetVisitNotesMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [setVisitNotesMutation, { data, loading, error }] = useSetVisitNotesMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      notes: // value for 'notes'
+ *   },
+ * });
+ */
+export function useSetVisitNotesMutation(baseOptions?: Apollo.MutationHookOptions<SetVisitNotesMutation, SetVisitNotesMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<SetVisitNotesMutation, SetVisitNotesMutationVariables>(SetVisitNotesDocument, options);
+      }
+export type SetVisitNotesMutationHookResult = ReturnType<typeof useSetVisitNotesMutation>;
+export type SetVisitNotesMutationResult = Apollo.MutationResult<SetVisitNotesMutation>;
+export type SetVisitNotesMutationOptions = Apollo.BaseMutationOptions<SetVisitNotesMutation, SetVisitNotesMutationVariables>;
 export const SetOtherCostsDocument = gql`
     mutation SetOtherCosts($id: ID!, $otherCosts: [EstimatedCostInput!]!) {
   updatePlan(id: $id, otherCosts: $otherCosts) {

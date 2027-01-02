@@ -23,6 +23,8 @@ export interface Stop {
   /** Chosen way to get here; null picks by distance. */
   travelMode: TravelMode | null;
   travelCost: number | null;
+  /** About this visit only; the place has its own notes. */
+  notes: string | null;
   place: PlanPlace;
 }
 
@@ -141,6 +143,7 @@ export function buildDays(
       end: new Date(activity.endTime),
       travelMode: activity.travelMode ?? null,
       travelCost: activity.travelCost ?? null,
+      notes: activity.notes ?? null,
       place,
     });
   }

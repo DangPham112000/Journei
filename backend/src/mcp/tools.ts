@@ -70,6 +70,17 @@ const travelCost = cost.describe(
   'Estimated cost per person in VND of getting here from the previous stop, e.g. a taxi or a train ticket.',
 );
 
+const visitNotes = z
+  .string()
+  .describe(
+    'What matters on this visit only, e.g. check-in, which train to take, what to bring that day. Shows only on this stop.',
+  );
+const placeNotes = z
+  .string()
+  .describe(
+    'About the place itself. Shows on every visit, so what belongs to one day goes in the notes of that scheduled activity.',
+  );
+
 const tripItemFields = {
   list: z
     .enum(TRIP_LISTS)
@@ -167,6 +178,7 @@ const activityView = (activity: IScheduledActivity) => ({
   endTime: activity.endTime.toISOString(),
   travelMode: activity.travelMode,
   travelCost: activity.travelCost,
+  notes: activity.notes,
 });
 
 /** An agent's request cannot reach Event Manager, so say which calendar events a delete leaves. */
@@ -341,7 +353,7 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
         categoryId: z.string().describe('Category id from list_categories'),
         priceRange: z.string().optional(),
         reviewLinks: z.array(z.string()).optional(),
-        notes: z.string().optional(),
+        notes: placeNotes.optional(),
         location: location.optional(),
         estimatedCost: estimatedCost.optional(),
       },
@@ -359,7 +371,7 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
         categoryId: z.string().optional(),
         priceRange: z.string().optional(),
         reviewLinks: z.array(z.string()).optional().describe('Replaces the whole list'),
-        notes: z.string().optional(),
+        notes: placeNotes.optional(),
         visitStatus: z.enum(['PLANNED', 'VISITED']).optional(),
         location: location.nullable().optional().describe('Where the place is on the trip map; null removes it'),
         estimatedCost: estimatedCost.nullable().optional(),
@@ -400,6 +412,7 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
         endTime: dateTime,
         travelMode: travelMode.optional(),
         travelCost: travelCost.optional(),
+        notes: visitNotes.optional(),
         allowConflict,
       },
     },
@@ -426,7 +439,7 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
     'update_scheduled_activity',
     {
       description:
-        'Move or retime a scheduled activity. Only the fields you pass are changed. When the time changes, refuses on overlap unless allowConflict is true.',
+        'Move or retime a scheduled activity, or change its notes. Only the fields you pass are changed. When the time changes, refuses on overlap unless allowConflict is true.',
       inputSchema: {
         activityId: z.string(),
         placeId: z.string().optional(),
@@ -434,6 +447,7 @@ export function registerTools(server: McpServer, user: AuthUser, publicOrigin: s
         endTime: dateTime.optional(),
         travelMode: travelMode.nullable().optional().describe('How the user gets here from the previous stop; null goes back to the default'),
         travelCost: travelCost.nullable().optional(),
+        notes: visitNotes.nullable().optional().describe('Replaces the notes of this visit; null removes them. The place has its own notes, see update_place'),
         allowConflict,
       },
     },

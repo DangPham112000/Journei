@@ -149,6 +149,7 @@ query GetScheduledActivitiesForPlan($planId: ID!) {
     endTime
     travelMode
     travelCost
+    notes
     calendarEvent {
       id
       url
@@ -238,6 +239,13 @@ mutation SetTravelCost($id: ID!, $travelCost: Float) {
   updateScheduledActivity(id: $id, travelCost: $travelCost) {
     id
     travelCost
+  }
+}
+
+mutation SetVisitNotes($id: ID!, $notes: String) {
+  updateScheduledActivity(id: $id, notes: $notes) {
+    id
+    notes
   }
 }
 

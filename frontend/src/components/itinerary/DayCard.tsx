@@ -33,6 +33,7 @@ import { sortItems, type Outfit } from '@/lib/wardrobe';
 import {
   useSetEstimatedCostMutation,
   useSetTravelCostMutation,
+  useSetVisitNotesMutation,
   useUpdatePlaceDetailsMutation,
   useUpdateScheduledActivityMutation,
   GetScheduledActivitiesForPlanDocument,
@@ -143,6 +144,7 @@ export function PlaceDetails({
       <InlineNotes
         value={place.notes ?? ''}
         label={place.name}
+        addLabel="Notes about the place"
         onSave={(notes) => updatePlace({ variables: { id: place.id, notes } })}
       />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -179,6 +181,23 @@ export function PlaceDetails({
             : 'Not on the map yet. Find it'}
         </button>
       </div>
+    </div>
+  );
+}
+
+function VisitNotes({ stop }: { stop: Stop }) {
+  const [setNotes] = useSetVisitNotesMutation();
+  return (
+    <div className={cn('flex flex-col py-1', stop.notes && 'my-1 rounded-xl bg-muted px-2.5 py-2')}>
+      {stop.notes && (
+        <span className="text-xs font-medium text-muted-foreground">Notes for this visit</span>
+      )}
+      <InlineNotes
+        value={stop.notes ?? ''}
+        label={`this visit to ${stop.place.name}`}
+        addLabel="Notes for this visit"
+        onSave={(notes) => setNotes({ variables: { id: stop.id, notes: notes || null } })}
+      />
     </div>
   );
 }
@@ -268,6 +287,7 @@ function StopRow({
               {stop.place.visitStatus === 'VISITED' && <Badge variant="secondary">Visited</Badge>}
             </span>
           </button>
+          <VisitNotes stop={stop} />
           <PlaceDetails place={stop.place} onSetLocation={onSetLocation} />
         </div>
       </div>

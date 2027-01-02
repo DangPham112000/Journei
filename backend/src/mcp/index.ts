@@ -19,6 +19,7 @@ const instructions = (user: AuthUser, now = new Date()) =>
     'Always send times as ISO 8601 with an offset.',
     "Before scheduling or moving an activity, the create/update tools check for overlaps with the user's other activities and refuse when there are any; tell the user which ones and only retry with allowConflict=true if they agree. For the rest of the user's calendar, ask Event Manager's check_availability when it is connected.",
     'Activities added or changed here reach the Event Manager calendar only when the user presses "Sync now" in the app.',
+    'A place visited on several days is one place with several scheduled activities: put what belongs to one day in the notes of that activity, and only what is true on every visit in the notes of the place.',
     'Costs are estimates per person in VND; money already spent belongs in Bill Splitter.',
     'Each plan has lists of things to prepare, to buy before the trip and to buy on it: list_trip_items, create_trip_items, update_trip_item. When the user bought something, add what they paid in Bill Splitter (shared, or personal when it is just for them), then tick the item off here with that expense.',
     'To suggest what to wear: call get_outfit_context, choose from the wardrobe for each day by feels-like temperature, rain or snow, wind, what the stops involve (walking, skiing, a nice dinner) and colours that look good in the scenery, tell the user, then save with upsert_outfit.',

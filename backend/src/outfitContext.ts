@@ -69,6 +69,7 @@ export async function buildOutfitDays(
         category: s.placeId.categoryId?.name,
         destination: s.placeId.destinationId?.name,
         ...(s.placeId.notes && { notes: s.placeId.notes }),
+        ...(s.notes && { visitNotes: s.notes }),
       })),
     })),
   );

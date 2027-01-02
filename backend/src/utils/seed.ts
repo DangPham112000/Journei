@@ -82,18 +82,19 @@ export const seedMockData = async () => {
   await seedPlace('Night Market', catDining._id);
 
   /** A visit on day 0..2 of the plan, in local time. */
-  const visit = async (place: { _id: unknown }, day: number, fromHour: number, toHour: number) => {
+  const visit = async (place: { _id: unknown }, day: number, fromHour: number, toHour: number, notes?: string) => {
     const at = (hour: number) =>
       new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1 + day, hour);
-    await ScheduledActivity.create({ placeId: place._id, startTime: at(fromHour), endTime: at(toHour) });
+    await ScheduledActivity.create({ placeId: place._id, startTime: at(fromHour), endTime: at(toHour), notes });
   };
   await visit(place2, 0, 8, 9);
   await visit(lake, 0, 9, 11);
   await visit(station, 0, 13, 14);
   await visit(pagoda, 0, 15, 17);
-  await visit(place1, 0, 19, 20);
+  await visit(place1, 0, 19, 20, 'Check in. Ask for a room facing the lake.');
   await visit(waterfall, 1, 9, 12);
   await visit(lakeside, 1, 14, 17);
+  await visit(place1, 2, 9, 10, 'Check out by 10:00 and leave the bags at the desk.');
 
   const item = (fields: Record<string, unknown>) =>
     WardrobeItem.create({ userId: MOCK_USER.clerkId, ...fields });
